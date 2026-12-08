@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 /**
  * İşveren Görüşme Günleri — Google Apps Script arka ucu
  * Kurulum: README.md dosyasındaki "Google Sheets bağlantısı" adımlarını izleyin.
