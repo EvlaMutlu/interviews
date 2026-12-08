@@ -325,7 +325,7 @@ function publicView(db) {
   };
 }
 
-function handle(db, req) {
+function handleInner(db, req) {
   var a = s(req.action);
   var adminPass = setting(db, 'adminPassword', 'admin123');
   var isAdmin = s(req.password) !== '' && s(req.password) === adminPass;
@@ -382,7 +382,7 @@ function handle(db, req) {
   /* ---- Admin işlemleri ---- */
   if (a.indexOf('admin') === 0 && !isAdmin) return err('Yönetici şifresi hatalı.');
 
-  if (a === 'admin') return { ok: true, data: { title: setting(db, 'title', 'İşveren Görüşme Günleri'), rooms: db.rooms, employers: db.employers, program: db.program, bookings: db.bookings } };
+  if (a === 'admin') return { ok: true, data: adminView(db) };
 
   if (a === 'adminSaveRoom') {
     if (!s(req.item.name)) return err('Oda adı gerekli.');
@@ -434,6 +434,21 @@ function handle(db, req) {
     return { ok: true, changed: true };
   }
   return err('Bilinmeyen işlem: ' + a);
+}
+
+function adminView(db) {
+  return { title: setting(db, 'title', 'İşveren Görüşme Günleri'), rooms: db.rooms, employers: db.employers, program: db.program, bookings: db.bookings };
+}
+function myOf(db, no) { no = s(no); return no ? db.bookings.filter(function (b) { return b.no === no; }) : []; }
+
+/* Her yanıtla birlikte güncel veriyi de döndürür; böylece tarayıcı ikinci bir istek göndermez. */
+function handle(db, req) {
+  var out = handleInner(db, req), a = s(req.action);
+  if (!out.ok) return out;
+  if (a === 'public') out.data.my = myOf(db, req.no);
+  if (a === 'book' || a === 'cancel') { out.pub = publicView(db); out.my = myOf(db, req.no); }
+  if (out.changed && (a.indexOf('admin') === 0 || a === 'cancel') && s(req.password) && s(req.password) === setting(db, 'adminPassword', 'admin123')) out.admin = adminView(db);
+  return out;
 }
 
 
@@ -543,12 +558,24 @@ let stu = store('igg_student') || { name: '', no: '', dept: '' };
 let stuDate = 'all', stuSearch = '', pub = null, myBookings = [];
 
 async function renderStudent() {
-  $app.innerHTML = demoBanner() + `<div class="empty">${t('loading')}</div>`;
-  const r = await api({ action: 'public' });
-  if (!r.ok) { $app.innerHTML = demoBanner() + `<div class="card empty">${esc(r.error)}</div>`; return; }
-  pub = r.data; setTitle(pub.title);
-  if (stu.no) { const m = await api({ action: 'my', no: stu.no }); myBookings = m.ok ? m.data : []; } else myBookings = [];
-  if (role === 'student') drawStudent();
+  /* Önce son görülen veriyi anında göster, sonra sunucudan güncelini al */
+  const snap = store('igg_pub_snap');
+  if (!pub && snap && snap.api === API_URL) { pub = snap.pub; myBookings = snap.no === stu.no ? snap.my : []; setTitle(pub.title); drawStudent(); }
+  else if (!pub) $app.innerHTML = demoBanner() + `<div class="empty">${t('loading')}</div>`;
+  const r = await api({ action: 'public', no: stu.no });
+  if (!r.ok) { if (!pub) $app.innerHTML = demoBanner() + `<div class="card empty">${esc(r.error)}</div>`; else toast(r.error, true); return; }
+  applyPub(r.data, r.data.my || []);
+}
+function applyPub(p, my) {
+  pub = p; myBookings = my; setTitle(pub.title);
+  store('igg_pub_snap', { api: API_URL, pub, my, no: stu.no });
+  if (role === 'student') keepFocus(drawStudent);
+}
+/* Yeniden çizimde arama kutusundaki imleç kaybolmasın */
+function keepFocus(fn) {
+  const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart;
+  fn();
+  if (id) { const n = document.getElementById(id); if (n) { n.focus(); try { if (pos != null) n.setSelectionRange(pos, pos); } catch (e) {} } }
 }
 
 function drawStudent() {
@@ -611,14 +638,14 @@ function drawStudent() {
   $app.innerHTML = html;
 
   const readStu = () => ({ name: document.getElementById('s-name').value.trim(), no: document.getElementById('s-no').value.trim(), dept: document.getElementById('s-dept').value.trim() });
-  document.getElementById('s-save').onclick = () => { stu = readStu(); store('igg_student', stu); renderStudent(); };
+  document.getElementById('s-save').onclick = () => { stu = readStu(); store('igg_student', stu); myBookings = []; renderStudent(); };
   const sEl = document.getElementById('s-search');
   sEl.oninput = () => { stuSearch = sEl.value; const pos = sEl.selectionStart; drawStudent(); const n = document.getElementById('s-search'); n.focus(); n.setSelectionRange(pos, pos); };
   $app.querySelectorAll('[data-date]').forEach(b => b.onclick = () => { stuDate = b.dataset.date; drawStudent(); });
   $app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
     if (!await confirmBox(t('cancelTitle'), esc(t('cancelQ')), t('cancelOk'))) return;
     busy(1); const r = await api({ action: 'cancel', id: b.dataset.cancel, no: stu.no }); busy(0);
-    if (!r.ok) return toast(r.error, true); toast(t('cancelled')); renderStudent();
+    if (!r.ok) return toast(r.error, true); toast(t('cancelled')); applyPub(r.pub, r.my);
   });
   $app.querySelectorAll('.btn[data-pid]').forEach(b => b.onclick = async () => {
     const cur = readStu();
@@ -629,7 +656,7 @@ function drawStudent() {
     if (!ok) return;
     busy(1); const r = await api({ action: 'book', pid: p.id, ...stu }); busy(0);
     if (!r.ok) { toast(r.error, true); return renderStudent(); }
-    toast(t('bookedNo', { n: r.data.slot })); renderStudent();
+    toast(t('bookedNo', { n: r.data.slot })); applyPub(r.pub, r.my);
   });
 }
 
@@ -717,7 +744,9 @@ async function loadAdmin() {
 async function adm(action, extra) {
   busy(1); const r = await api({ action, password: adminPass, ...extra }); busy(0);
   if (!r.ok) { if (r.error !== 'HAS_BOOKINGS') toast(r.error, true); return r; }
-  editing = null; await loadAdmin(); return r;
+  editing = null;
+  if (r.admin) { A = r.admin; setTitle(A.title); if (role === 'admin') drawAdmin(); } else await loadAdmin();
+  return r;
 }
 
 function drawAdmin() {

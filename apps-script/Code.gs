@@ -14,21 +14,60 @@ function doPost(e) {
   return run_(req);
 }
 
+var READ_ONLY = { 'public': 1, 'my': 1, 'employer': 1, 'admin': 1 };
+
 function run_(req) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
   try {
-    var db = loadDb_();
-    var out = handle(db, req);
-    if (out.changed) saveDb_(db);
-    delete out.changed;
-    return json_(out);
+    if (READ_ONLY[req.action]) return json_(handle(getDb_(), req));
+    var lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      var db = getDb_();
+      var before = {}; Object.keys(TABLES).forEach(function (k) { before[k] = JSON.stringify(db[k]); });
+      var out = handle(db, req);
+      if (out.changed) {
+        var changed = Object.keys(TABLES).filter(function (k) { return JSON.stringify(db[k]) !== before[k]; });
+        saveDb_(db, changed);
+        putCache_(db);
+      }
+      delete out.changed;
+      return json_(out);
+    } finally {
+      lock.releaseLock();
+    }
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
-  } finally {
-    lock.releaseLock();
   }
 }
+
+/* ---- Önbellek: tablo her istekte baştan okunmaz ---- */
+var CACHE_KEY = 'igg_db', CACHE_SECS = 21600, CHUNK = 90000;
+function getDb_() {
+  var c = CacheService.getScriptCache();
+  try {
+    var n = c.get(CACHE_KEY + '_n');
+    if (n) {
+      var keys = []; for (var i = 0; i < +n; i++) keys.push(CACHE_KEY + '_' + i);
+      var parts = c.getAll(keys), str = '';
+      for (var j = 0; j < keys.length; j++) { if (parts[keys[j]] == null) { str = null; break; } str += parts[keys[j]]; }
+      if (str) return JSON.parse(str);
+    }
+  } catch (e) {}
+  var db = loadDb_();
+  putCache_(db);
+  return db;
+}
+function putCache_(db) {
+  try {
+    var c = CacheService.getScriptCache(), str = JSON.stringify(db), obj = {}, n = 0;
+    for (var i = 0; i < str.length; i += CHUNK) obj[CACHE_KEY + '_' + (n++)] = str.slice(i, i + CHUNK);
+    obj[CACHE_KEY + '_n'] = String(n);
+    c.putAll(obj, CACHE_SECS);
+  } catch (e) { clearCache_(); }
+}
+function clearCache_() { try { CacheService.getScriptCache().remove(CACHE_KEY + '_n'); } catch (e) {} }
+/* Tabloda elle değişiklik yapılınca önbellek silinir, site yeni veriyi okur. */
+function onEdit(e) { clearCache_(); }
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -70,14 +109,17 @@ function loadDb_() {
   return db;
 }
 
-function saveDb_(db) {
-  Object.keys(TABLES).forEach(function (key) {
+function saveDb_(db, only) {
+  (only || Object.keys(TABLES)).forEach(function (key) {
     var cols = TABLES[key];
     var sh = sheet_(key);
     var last = sh.getLastRow(), width = Math.max(sh.getLastColumn(), cols.length);
     if (last > 1) sh.getRange(2, 1, last - 1, width).clearContent();
-    sh.getRange(1, 1, 1, width).clearContent();
-    sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
+    var head = sh.getRange(1, 1, 1, width).getValues()[0].map(String);
+    if (head.slice(0, cols.length).join('|') !== cols.join('|') || head.slice(cols.length).join('') !== '') {
+      sh.getRange(1, 1, 1, width).clearContent();
+      sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
+    }
     if (db[key].length) {
       var values = db[key].map(function (o) { return cols.map(function (c) { return o[c] === undefined ? '' : String(o[c]); }); });
       var rng = sh.getRange(2, 1, values.length, cols.length);
@@ -92,6 +134,7 @@ function kurulum() {
   Object.keys(TABLES).forEach(sheet_);
   var db = loadDb_();
   if (!db.settings.length) { setSetting(db, 'adminPassword', 'admin123'); setSetting(db, 'title', 'İşveren Görüşme Günleri'); saveDb_(db); }
+  clearCache_();
 }
 
 
@@ -138,7 +181,7 @@ function publicView(db) {
   };
 }
 
-function handle(db, req) {
+function handleInner(db, req) {
   var a = s(req.action);
   var adminPass = setting(db, 'adminPassword', 'admin123');
   var isAdmin = s(req.password) !== '' && s(req.password) === adminPass;
@@ -195,7 +238,7 @@ function handle(db, req) {
   /* ---- Admin işlemleri ---- */
   if (a.indexOf('admin') === 0 && !isAdmin) return err('Yönetici şifresi hatalı.');
 
-  if (a === 'admin') return { ok: true, data: { title: setting(db, 'title', 'İşveren Görüşme Günleri'), rooms: db.rooms, employers: db.employers, program: db.program, bookings: db.bookings } };
+  if (a === 'admin') return { ok: true, data: adminView(db) };
 
   if (a === 'adminSaveRoom') {
     if (!s(req.item.name)) return err('Oda adı gerekli.');
@@ -247,4 +290,19 @@ function handle(db, req) {
     return { ok: true, changed: true };
   }
   return err('Bilinmeyen işlem: ' + a);
+}
+
+function adminView(db) {
+  return { title: setting(db, 'title', 'İşveren Görüşme Günleri'), rooms: db.rooms, employers: db.employers, program: db.program, bookings: db.bookings };
+}
+function myOf(db, no) { no = s(no); return no ? db.bookings.filter(function (b) { return b.no === no; }) : []; }
+
+/* Her yanıtla birlikte güncel veriyi de döndürür; böylece tarayıcı ikinci bir istek göndermez. */
+function handle(db, req) {
+  var out = handleInner(db, req), a = s(req.action);
+  if (!out.ok) return out;
+  if (a === 'public') out.data.my = myOf(db, req.no);
+  if (a === 'book' || a === 'cancel') { out.pub = publicView(db); out.my = myOf(db, req.no); }
+  if (out.changed && (a.indexOf('admin') === 0 || a === 'cancel') && s(req.password) && s(req.password) === setting(db, 'adminPassword', 'admin123')) out.admin = adminView(db);
+  return out;
 }
