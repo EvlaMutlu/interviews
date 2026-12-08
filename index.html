@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İşveren Görüşme Günleri</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1d2433; --muted:#667085; --line:#e3e6eb;
+    --brand:#1f3a68; --brand-2:#2f5aa8; --soft:#eaf0fb; --ok:#1e7a4c; --ok-soft:#e5f5ec;
+    --warn:#b54708; --danger:#b42318; --danger-soft:#fdecea; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  header{background:var(--brand);color:#fff}
+  .bar{max-width:1100px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .bar h1{font-size:19px;margin:0;font-weight:650;flex:1;min-width:200px}
+  .roles{display:flex;background:rgba(255,255,255,.12);border-radius:10px;padding:3px}
+  .roles button{background:none;border:0;color:#dfe7f5;padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
+  .roles button.on{background:#fff;color:var(--brand);font-weight:600}
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .demo{background:#fff7e6;border:1px solid #f7d58b;color:#7a4b00;padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .card h2{font-size:17px;margin:0 0 12px}
+  .card h3{font-size:15px;margin:0 0 8px}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  input,select{width:100%;padding:9px 10px;border:1px solid #cfd4dc;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--brand-2);outline-offset:-1px}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--brand);background:var(--brand);color:#fff;padding:9px 14px;border-radius:8px;font:inherit;font-weight:550;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--brand)}
+  .btn.sm{padding:5px 10px;font-size:13px}
+  .btn.danger{background:#fff;color:var(--danger);border-color:#f0b8b2}
+  .btn:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:14px}
+  .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .day{margin:22px 0 10px;font-size:16px;font-weight:650;color:var(--brand)}
+  .slot-card{display:grid;grid-template-columns:1fr;gap:10px}
+  .who{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .who .firm{font-weight:650;font-size:16px}
+  .pill{display:inline-block;background:var(--soft);color:var(--brand);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:550}
+  .slots{display:flex;flex-wrap:wrap;gap:6px}
+  .slot{border:1px solid #b9c7e2;background:#fff;color:var(--brand);border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;min-width:64px}
+  .slot:hover{background:var(--soft)}
+  .slot.taken{background:#f1f2f4;color:#a0a6b1;border-color:#e3e6eb;cursor:not-allowed;text-decoration:line-through}
+  .slot.mine{background:var(--ok);color:#fff;border-color:var(--ok);cursor:default}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600;background:#fafbfc}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+  .tabs button{background:none;border:0;padding:10px 14px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tabs button.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+  .empty{color:var(--muted);text-align:center;padding:24px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:50;max-width:90vw}
+  .toast.err{background:var(--danger)}
+  .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+  .modal{background:#fff;border-radius:14px;padding:22px;max-width:420px;width:100%}
+  .modal h3{margin:0 0 10px}
+  .right{margin-left:auto}
+  .mt{margin-top:12px}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f2f4f7;padding:2px 6px;border-radius:6px}
+  .free{color:#a0a6b1}
+  .loading{opacity:.6;pointer-events:none}
+  @media print{
+    header,.noprint,.tabs,.demo{display:none!important}
+    body{background:#fff} .card{border:0;padding:0} main{padding:0}
+    .print-block{page-break-inside:avoid;margin-bottom:18px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1 id="title">İşveren Görüşme Günleri</h1>
+    <nav class="roles" id="roles">
+      <button data-role="student">Öğrenci</button>
+      <button data-role="employer">İşveren</button>
+      <button data-role="admin">Yönetici</button>
+    </nav>
+  </div>
+</header>
+<main id="app"></main>
+
+<script>
+/* ================= AYAR =================
+   Google Apps Script "Web uygulaması" adresini aşağıya yapıştırın.
+   Boş bırakılırsa site DEMO modunda çalışır (veriler yalnızca bu tarayıcıda tutulur). */
+const API_URL = '';
+
+/* ===== ORTAK İŞ MANTIĞI (hem tarayıcıda demo modunda hem Google Apps Script'te çalışır) ===== */
+var TABLES = {
+  rooms:     ['id', 'name', 'note'],
+  employers: ['id', 'name', 'company', 'code'],
+  program:   ['id', 'date', 'roomId', 'employerId', 'start', 'end', 'dur'],
+  bookings:  ['id', 'pid', 'slot', 'name', 'no', 'email', 'dept', 'createdAt'],
+  settings:  ['key', 'value']
+};
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function s(v) { return v === undefined || v === null ? '' : String(v).trim(); }
+function toMin(t) { var p = s(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+function toHHMM(m) { var h = Math.floor(m / 60), mm = m % 60; return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm; }
+
+function slotsOf(p) {
+  var a = toMin(p.start), b = toMin(p.end), d = +p.dur || 20, out = [];
+  if (!(b > a) || d <= 0) return out;
+  for (var t = a; t + d <= b; t += d) out.push(toHHMM(t));
+  return out;
+}
+
+function setting(db, key, def) {
+  for (var i = 0; i < db.settings.length; i++) if (db.settings[i].key === key) return s(db.settings[i].value);
+  return def;
+}
+function setSetting(db, key, value) {
+  for (var i = 0; i < db.settings.length; i++) if (db.settings[i].key === key) { db.settings[i].value = value; return; }
+  db.settings.push({ key: key, value: value });
+}
+function findBy(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+function upsert(list, obj) {
+  var cur = obj.id ? findBy(list, obj.id) : null;
+  if (cur) { for (var k in obj) cur[k] = obj[k]; return cur; }
+  obj.id = uid(); list.push(obj); return obj;
+}
+function removeWhere(list, fn) { for (var i = list.length - 1; i >= 0; i--) if (fn(list[i])) list.splice(i, 1); }
+
+function publicView(db) {
+  return {
+    title: setting(db, 'title', 'İşveren Görüşme Günleri'),
+    rooms: db.rooms,
+    employers: db.employers.map(function (e) { return { id: e.id, name: e.name, company: e.company }; }),
+    program: db.program,
+    taken: db.bookings.map(function (b) { return { pid: b.pid, slot: b.slot }; })
+  };
+}
+
+function handle(db, req) {
+  var a = s(req.action);
+  var adminPass = setting(db, 'adminPassword', 'admin123');
+  var isAdmin = s(req.password) !== '' && s(req.password) === adminPass;
+  function err(m) { return { ok: false, error: m }; }
+
+  if (a === 'public') return { ok: true, data: publicView(db) };
+
+  if (a === 'book') {
+    var name = s(req.name), no = s(req.no), pid = s(req.pid), slot = s(req.slot);
+    if (!name || !no) return err('Ad soyad ve öğrenci numarası zorunludur.');
+    var p = findBy(db.program, pid);
+    if (!p) return err('Görüşme bulunamadı.');
+    if (slotsOf(p).indexOf(slot) < 0) return err('Geçersiz saat.');
+    for (var i = 0; i < db.bookings.length; i++) {
+      var b = db.bookings[i];
+      if (b.pid === pid && b.slot === slot) return err('Bu saat az önce başka bir öğrenci tarafından alındı. Lütfen başka bir saat seçin.');
+      if (b.no === no) {
+        var bp = findBy(db.program, b.pid);
+        if (b.pid === pid || (bp && bp.employerId === p.employerId)) return err('Bu işverenle zaten bir görüşmeniz var.');
+        if (bp && bp.date === p.date && toMin(b.slot) < toMin(slot) + (+p.dur || 20) && toMin(slot) < toMin(b.slot) + (+bp.dur || 20)) return err('Bu saat, aynı gün aldığınız başka bir görüşmeyle çakışıyor (' + b.slot + ').');
+      }
+    }
+    var nb = { id: uid(), pid: pid, slot: slot, name: name, no: no, email: s(req.email), dept: s(req.dept), createdAt: new Date().toISOString() };
+    db.bookings.push(nb);
+    return { ok: true, data: nb, changed: true };
+  }
+
+  if (a === 'my') {
+    var no2 = s(req.no);
+    if (!no2) return err('Öğrenci numarası gerekli.');
+    return { ok: true, data: db.bookings.filter(function (b) { return b.no === no2; }) };
+  }
+
+  if (a === 'cancel') {
+    var bk = findBy(db.bookings, s(req.id));
+    if (!bk) return err('Randevu bulunamadı.');
+    if (!isAdmin && bk.no !== s(req.no)) return err('Bu randevuyu iptal etme yetkiniz yok.');
+    removeWhere(db.bookings, function (b) { return b.id === bk.id; });
+    return { ok: true, changed: true };
+  }
+
+  if (a === 'employer') {
+    var emp = findBy(db.employers, s(req.employerId));
+    if (!emp) return err('İşveren bulunamadı.');
+    if (!emp.code || s(req.code) !== s(emp.code)) return err('Giriş kodu hatalı.');
+    var prog = db.program.filter(function (p) { return p.employerId === emp.id; });
+    var pids = prog.map(function (p) { return p.id; });
+    return { ok: true, data: {
+      employer: { id: emp.id, name: emp.name, company: emp.company },
+      program: prog, rooms: db.rooms,
+      bookings: db.bookings.filter(function (b) { return pids.indexOf(b.pid) >= 0; })
+    } };
+  }
+
+  /* ---- Admin işlemleri ---- */
+  if (a.indexOf('admin') === 0 && !isAdmin) return err('Yönetici şifresi hatalı.');
+
+  if (a === 'admin') return { ok: true, data: { title: setting(db, 'title', 'İşveren Görüşme Günleri'), rooms: db.rooms, employers: db.employers, program: db.program, bookings: db.bookings } };
+
+  if (a === 'adminSaveRoom') {
+    if (!s(req.item.name)) return err('Oda adı gerekli.');
+    upsert(db.rooms, { id: s(req.item.id), name: s(req.item.name), note: s(req.item.note) });
+    return { ok: true, changed: true };
+  }
+  if (a === 'adminDeleteRoom') {
+    var rid = s(req.id);
+    if (db.program.some(function (p) { return p.roomId === rid; })) return err('Bu odaya atanmış program var. Önce programdan kaldırın.');
+    removeWhere(db.rooms, function (r) { return r.id === rid; });
+    return { ok: true, changed: true };
+  }
+  if (a === 'adminSaveEmployer') {
+    if (!s(req.item.company) && !s(req.item.name)) return err('Firma veya kişi adı gerekli.');
+    upsert(db.employers, { id: s(req.item.id), name: s(req.item.name), company: s(req.item.company), code: s(req.item.code) || Math.random().toString().slice(2, 8) });
+    return { ok: true, changed: true };
+  }
+  if (a === 'adminDeleteEmployer') {
+    var eid = s(req.id);
+    if (db.program.some(function (p) { return p.employerId === eid; })) return err('Bu işverenin programı var. Önce programdan kaldırın.');
+    removeWhere(db.employers, function (e) { return e.id === eid; });
+    return { ok: true, changed: true };
+  }
+  if (a === 'adminSaveProgram') {
+    var it = req.item;
+    var row = { id: s(it.id), date: s(it.date), roomId: s(it.roomId), employerId: s(it.employerId), start: s(it.start), end: s(it.end), dur: s(it.dur) || '20' };
+    if (!row.date || !row.roomId || !row.employerId || !row.start || !row.end) return err('Tüm alanları doldurun.');
+    if (!findBy(db.rooms, row.roomId) || !findBy(db.employers, row.employerId)) return err('Oda veya işveren bulunamadı.');
+    if (!slotsOf(row).length) return err('Saat aralığı ve görüşme süresi geçerli değil.');
+    for (var j = 0; j < db.program.length; j++) {
+      var q = db.program[j];
+      if (q.id !== row.id && q.employerId === row.employerId && q.date === row.date &&
+          toMin(q.start) < toMin(row.end) && toMin(row.start) < toMin(q.end)) return err('Bu işveren o gün bu saatlerde başka bir odada.');
+    }
+    upsert(db.program, row);
+    // Yeni saat dilimlerine uymayan randevular silinmez; yönetici randevular sekmesinde görür.
+    return { ok: true, changed: true };
+  }
+  if (a === 'adminDeleteProgram') {
+    var pid2 = s(req.id);
+    if (db.bookings.some(function (b) { return b.pid === pid2; }) && !req.force) return err('HAS_BOOKINGS');
+    removeWhere(db.bookings, function (b) { return b.pid === pid2; });
+    removeWhere(db.program, function (p) { return p.id === pid2; });
+    return { ok: true, changed: true };
+  }
+  if (a === 'adminSettings') {
+    if (s(req.title)) setSetting(db, 'title', s(req.title));
+    if (s(req.newPassword)) setSetting(db, 'adminPassword', s(req.newPassword));
+    return { ok: true, changed: true };
+  }
+  return err('Bilinmeyen işlem: ' + a);
+}
+
+
+/* ================= VERİ KATMANI ================= */
+const LS_KEY = 'igg_demo_db_v1';
+function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+let memDb = null;
+function demoSeed() {
+  const db = { rooms: [], employers: [], program: [], bookings: [], settings: [{ key: 'adminPassword', value: 'admin123' }, { key: 'title', value: 'İşveren Görüşme Günleri' }] };
+  const r1 = { id: 'r1', name: 'Oda A-101', note: 'Zemin kat' }, r2 = { id: 'r2', name: 'Oda B-204', note: '2. kat' };
+  db.rooms.push(r1, r2);
+  db.employers.push(
+    { id: 'e1', name: 'Ayşe Demir', company: 'Örnek Otel A.Ş.', code: '111111' },
+    { id: 'e2', name: 'Mehmet Kaya', company: 'Örnek Restoran Grubu', code: '222222' },
+    { id: 'e3', name: 'Zeynep Ak', company: 'Örnek Catering', code: '333333' });
+  const d = new Date(); d.setDate(d.getDate() + 3); const day = d.toISOString().slice(0, 10);
+  db.program.push(
+    { id: 'p1', date: day, roomId: 'r1', employerId: 'e1', start: '10:00', end: '12:00', dur: '20' },
+    { id: 'p2', date: day, roomId: 'r1', employerId: 'e2', start: '10:00', end: '12:00', dur: '30' },
+    { id: 'p3', date: day, roomId: 'r2', employerId: 'e3', start: '13:00', end: '15:00', dur: '20' });
+  return db;
+}
+function demoLoad() { return store(LS_KEY) || memDb || demoSeed(); }
+function demoSave(db) { memDb = db; store(LS_KEY, db); }
+
+async function api(req) {
+  try {
+    if (!API_URL) {
+      const db = demoLoad(); const out = handle(db, JSON.parse(JSON.stringify(req)));
+      if (out.changed) demoSave(db); delete out.changed;
+      return JSON.parse(JSON.stringify(out));
+    }
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(req) });
+    return await r.json();
+  } catch (e) {
+    return { ok: false, error: 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.' };
+  }
+}
+
+/* ================= YARDIMCILAR ================= */
+const $app = document.getElementById('app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDate = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+const byId = (list, id) => list.find(x => x.id === id) || {};
+const empLabel = e => e.company ? (e.company + (e.name ? ' — ' + e.name : '')) : (e.name || '');
+function toast(msg, isErr) {
+  const t = document.createElement('div'); t.className = 'toast' + (isErr ? ' err' : ''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), isErr ? 4500 : 2600);
+}
+function confirmBox(title, html, okText = 'Onayla') {
+  return new Promise(res => {
+    const bg = document.createElement('div'); bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal"><h3>${esc(title)}</h3><div>${html}</div>
+      <div class="row mt" style="justify-content:flex-end"><button class="btn ghost" data-x="0">Vazgeç</button><button class="btn" data-x="1">${esc(okText)}</button></div></div>`;
+    bg.addEventListener('click', e => { const x = e.target.dataset.x; if (x !== undefined || e.target === bg) { bg.remove(); res(x === '1'); } });
+    document.body.appendChild(bg);
+  });
+}
+function sortProg(list) { return list.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)); }
+function groupByDate(list) { const g = {}; sortProg(list).forEach(p => (g[p.date] = g[p.date] || []).push(p)); return g; }
+function busy(on) { $app.classList.toggle('loading', !!on); }
+
+/* ================= ROL SEÇİMİ ================= */
+let role = (location.hash.replace('#', '') || store('igg_role') || 'student');
+function setRole(r) {
+  role = ['student', 'employer', 'admin'].includes(r) ? r : 'student';
+  store('igg_role', role); history.replaceState(null, '', '#' + role);
+  document.querySelectorAll('#roles button').forEach(b => b.classList.toggle('on', b.dataset.role === role));
+  render();
+}
+document.getElementById('roles').addEventListener('click', e => { if (e.target.dataset.role) setRole(e.target.dataset.role); });
+
+function demoBanner() {
+  return API_URL ? '' : `<div class="demo noprint"><b>Demo modu:</b> Veriler yalnızca bu tarayıcıda saklanıyor. Herkesin ortak kullanması için README'deki Google Sheets bağlantısını kurun. Demo yönetici şifresi: <span class="code">admin123</span>, demo işveren kodları: 111111 / 222222 / 333333</div>`;
+}
+function setTitle(t) { if (t) { document.getElementById('title').textContent = t; document.title = t; } }
+
+function render() {
+  if (role === 'student') return renderStudent();
+  if (role === 'employer') return renderEmployer();
+  return renderAdmin();
+}
+
+/* ================= ÖĞRENCİ ================= */
+let stu = store('igg_student') || { name: '', no: '', dept: '', email: '' };
+let stuDate = 'all', stuSearch = '', pub = null, myBookings = [];
+
+async function renderStudent() {
+  $app.innerHTML = demoBanner() + '<div class="empty">Yükleniyor…</div>';
+  const r = await api({ action: 'public' });
+  if (!r.ok) { $app.innerHTML = demoBanner() + `<div class="card empty">${esc(r.error)}</div>`; return; }
+  pub = r.data; setTitle(pub.title);
+  if (stu.no) { const m = await api({ action: 'my', no: stu.no }); myBookings = m.ok ? m.data : []; } else myBookings = [];
+  drawStudent();
+}
+
+function drawStudent() {
+  const dates = [...new Set(pub.program.map(p => p.date))].sort();
+  const taken = new Set(pub.taken.map(t => t.pid + '|' + t.slot));
+  const mine = new Set(myBookings.map(b => b.pid + '|' + b.slot));
+  const q = stuSearch.toLocaleLowerCase('tr');
+  const prog = pub.program.filter(p => (stuDate === 'all' || p.date === stuDate) &&
+    (!q || empLabel(byId(pub.employers, p.employerId)).toLocaleLowerCase('tr').includes(q)));
+  const groups = groupByDate(prog);
+
+  let html = demoBanner() + `
+  <div class="card noprint">
+    <h2>1. Bilgileriniz</h2>
+    <div class="grid">
+      <div><label>Ad Soyad *</label><input id="s-name" value="${esc(stu.name)}" autocomplete="name"></div>
+      <div><label>Öğrenci No *</label><input id="s-no" value="${esc(stu.no)}" inputmode="numeric"></div>
+      <div><label>Bölüm</label><input id="s-dept" value="${esc(stu.dept)}"></div>
+      <div><label>E-posta</label><input id="s-email" type="email" value="${esc(stu.email)}"></div>
+    </div>
+    <div class="row mt"><button class="btn ghost sm" id="s-save">Bilgileri kaydet ve randevularımı göster</button></div>
+  </div>`;
+
+  html += `<div class="card"><h2>Randevularım</h2>`;
+  if (!stu.no) html += `<div class="muted">Randevularınızı görmek için öğrenci numaranızı girin.</div>`;
+  else if (!myBookings.length) html += `<div class="muted">Henüz randevunuz yok. Aşağıdan bir saat seçin.</div>`;
+  else {
+    html += `<table><tr><th>Tarih</th><th>Saat</th><th>İşveren</th><th>Oda</th><th></th></tr>`;
+    myBookings.map(b => ({ b, p: byId(pub.program, b.pid) })).sort((x, y) => ((x.p.date || '') + x.b.slot).localeCompare((y.p.date || '') + y.b.slot)).forEach(({ b, p }) => {
+      html += `<tr><td>${esc(fmtDate(p.date))}</td><td><b>${esc(b.slot)}</b></td><td>${esc(empLabel(byId(pub.employers, p.employerId)))}</td><td>${esc(byId(pub.rooms, p.roomId).name)}</td>
+      <td style="text-align:right"><button class="btn danger sm" data-cancel="${esc(b.id)}">İptal</button></td></tr>`;
+    });
+    html += `</table>`;
+  }
+  html += `</div>`;
+
+  html += `<div class="card"><h2>2. Görüşme saati seçin</h2>
+    <div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:220px"><input id="s-search" placeholder="Firma veya kişi ara…" value="${esc(stuSearch)}"></div></div>
+    <div class="chips"><button class="chip ${stuDate === 'all' ? 'on' : ''}" data-date="all">Tüm günler</button>
+    ${dates.map(d => `<button class="chip ${stuDate === d ? 'on' : ''}" data-date="${esc(d)}">${esc(fmtDate(d))}</button>`).join('')}</div>`;
+  if (!prog.length) html += `<div class="empty">Henüz görüşme programı yayınlanmadı.</div>`;
+  for (const d in groups) {
+    html += `<div class="day">${esc(fmtDate(d))}</div><div class="slot-card">`;
+    groups[d].forEach(p => {
+      const e = byId(pub.employers, p.employerId), room = byId(pub.rooms, p.roomId);
+      const sl = slotsOf(p);
+      html += `<div class="card" style="margin:0"><div class="who"><div><div class="firm">${esc(e.company || e.name)}</div>
+        ${e.company && e.name ? `<div class="muted small">${esc(e.name)}</div>` : ''}</div>
+        <div><span class="pill">${esc(room.name || '-')}</span> <span class="muted small">${esc(p.start)}–${esc(p.end)} · ${esc(p.dur)} dk</span></div></div>
+        <div class="slots mt">${sl.map(t => {
+          const k = p.id + '|' + t;
+          if (mine.has(k)) return `<button class="slot mine" disabled title="Sizin randevunuz">${t} ✓</button>`;
+          if (taken.has(k)) return `<button class="slot taken" disabled title="Dolu">${t}</button>`;
+          return `<button class="slot" data-pid="${esc(p.id)}" data-slot="${t}">${t}</button>`;
+        }).join('')}</div>
+        <div class="muted small mt">${sl.filter(t => !taken.has(p.id + '|' + t)).length} / ${sl.length} saat boş</div></div>`;
+    });
+    html += `</div>`;
+  }
+  html += `</div>`;
+  $app.innerHTML = html;
+
+  const readStu = () => ({ name: document.getElementById('s-name').value.trim(), no: document.getElementById('s-no').value.trim(), dept: document.getElementById('s-dept').value.trim(), email: document.getElementById('s-email').value.trim() });
+  document.getElementById('s-save').onclick = () => { stu = readStu(); store('igg_student', stu); renderStudent(); };
+  const sEl = document.getElementById('s-search');
+  sEl.oninput = () => { stuSearch = sEl.value; const pos = sEl.selectionStart; drawStudent(); const n = document.getElementById('s-search'); n.focus(); n.setSelectionRange(pos, pos); };
+  $app.querySelectorAll('[data-date]').forEach(b => b.onclick = () => { stuDate = b.dataset.date; drawStudent(); });
+  $app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+    if (!await confirmBox('Randevuyu iptal et', 'Bu randevuyu iptal etmek istediğinize emin misiniz?', 'İptal et')) return;
+    busy(1); const r = await api({ action: 'cancel', id: b.dataset.cancel, no: stu.no }); busy(0);
+    if (!r.ok) return toast(r.error, true); toast('Randevu iptal edildi.'); renderStudent();
+  });
+  $app.querySelectorAll('.slot[data-pid]').forEach(b => b.onclick = async () => {
+    const cur = readStu();
+    if (!cur.name || !cur.no) { toast('Önce ad soyad ve öğrenci numaranızı girin.', true); document.getElementById('s-name').focus(); return; }
+    stu = cur; store('igg_student', stu);
+    const p = byId(pub.program, b.dataset.pid), e = byId(pub.employers, p.employerId), room = byId(pub.rooms, p.roomId);
+    const ok = await confirmBox('Randevuyu onayla', `<p><b>${esc(empLabel(e))}</b><br>${esc(fmtDate(p.date))}, saat <b>${esc(b.dataset.slot)}</b><br>Oda: ${esc(room.name)}</p><p class="muted small">${esc(stu.name)} · ${esc(stu.no)}</p>`, 'Randevu al');
+    if (!ok) return;
+    busy(1); const r = await api({ action: 'book', pid: p.id, slot: b.dataset.slot, ...stu }); busy(0);
+    if (!r.ok) { toast(r.error, true); return renderStudent(); }
+    toast('Randevunuz alındı.'); renderStudent();
+  });
+}
+
+/* ================= İŞVEREN ================= */
+let empSession = null; try { empSession = JSON.parse(sessionStorage.getItem('igg_emp')); } catch (e) {}
+async function renderEmployer() {
+  if (empSession) return loadEmployer();
+  $app.innerHTML = demoBanner() + '<div class="empty">Yükleniyor…</div>';
+  const r = await api({ action: 'public' });
+  if (!r.ok) { $app.innerHTML = `<div class="card empty">${esc(r.error)}</div>`; return; }
+  setTitle(r.data.title);
+  const emps = r.data.employers.slice().sort((a, b) => empLabel(a).localeCompare(empLabel(b), 'tr'));
+  $app.innerHTML = demoBanner() + `<div class="card" style="max-width:460px;margin:20px auto">
+    <h2>İşveren girişi</h2>
+    <div><label>Firma / İşveren</label><select id="e-id"><option value="">Seçin…</option>${emps.map(e => `<option value="${esc(e.id)}">${esc(empLabel(e))}</option>`).join('')}</select></div>
+    <div class="mt"><label>Giriş kodu</label><input id="e-code" type="password" inputmode="numeric"></div>
+    <div class="muted small mt">Giriş kodu size organizasyon ekibi tarafından iletilir.</div>
+    <div class="row mt"><button class="btn" id="e-login">Giriş</button></div></div>`;
+  const go = async () => {
+    empSession = { employerId: document.getElementById('e-id').value, code: document.getElementById('e-code').value.trim() };
+    if (!empSession.employerId) { empSession = null; return toast('Firmanızı seçin.', true); }
+    loadEmployer();
+  };
+  document.getElementById('e-login').onclick = go;
+  document.getElementById('e-code').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+async function loadEmployer() {
+  $app.innerHTML = demoBanner() + '<div class="empty">Yükleniyor…</div>';
+  const r = await api({ action: 'employer', ...empSession });
+  if (!r.ok) { empSession = null; try { sessionStorage.removeItem('igg_emp'); } catch (e) {} toast(r.error, true); return renderEmployer(); }
+  try { sessionStorage.setItem('igg_emp', JSON.stringify(empSession)); } catch (e) {}
+  const { employer, program, rooms, bookings } = r.data;
+  const total = bookings.length;
+  let html = demoBanner() + `<div class="card"><div class="row"><div><h2 style="margin:0">${esc(employer.company || employer.name)}</h2>
+    <div class="muted">${esc(employer.name)}</div></div>
+    <div class="right row noprint"><button class="btn ghost sm" id="e-ref">Yenile</button><button class="btn ghost sm" onclick="window.print()">Yazdır</button><button class="btn ghost sm" id="e-out">Çıkış</button></div></div>
+    <div class="mt"><span class="pill">${total} öğrenci randevu aldı</span></div></div>`;
+  if (!program.length) html += `<div class="card empty">Size atanmış bir görüşme programı henüz yok.</div>`;
+  sortProg(program).forEach(p => {
+    const room = byId(rooms, p.roomId);
+    const bmap = {}; bookings.filter(b => b.pid === p.id).forEach(b => bmap[b.slot] = b);
+    const sl = slotsOf(p);
+    const extra = bookings.filter(b => b.pid === p.id && !sl.includes(b.slot));
+    html += `<div class="card print-block"><h3>${esc(fmtDate(p.date))}</h3>
+      <div class="muted" style="margin-bottom:10px"><span class="pill">${esc(room.name || '-')}</span> ${esc(room.note || '')} · ${esc(p.start)}–${esc(p.end)} · ${esc(p.dur)} dk görüşmeler</div>
+      <table><tr><th style="width:70px">Saat</th><th>Öğrenci</th><th>No</th><th>Bölüm</th><th>E-posta</th></tr>
+      ${sl.concat(extra.map(b => b.slot)).map(t => { const b = bmap[t]; return b
+        ? `<tr><td><b>${esc(t)}</b></td><td>${esc(b.name)}</td><td>${esc(b.no)}</td><td>${esc(b.dept)}</td><td>${esc(b.email)}</td></tr>`
+        : `<tr><td>${esc(t)}</td><td class="free" colspan="4">— boş —</td></tr>`; }).join('')}
+      </table></div>`;
+  });
+  $app.innerHTML = html;
+  document.getElementById('e-ref').onclick = loadEmployer;
+  document.getElementById('e-out').onclick = () => { empSession = null; try { sessionStorage.removeItem('igg_emp'); } catch (e) {} renderEmployer(); };
+}
+
+/* ================= YÖNETİCİ ================= */
+let adminPass = null; try { adminPass = sessionStorage.getItem('igg_admin'); } catch (e) {}
+let adminTab = 'program', A = null, editing = null;
+
+async function renderAdmin() {
+  if (!adminPass) {
+    $app.innerHTML = demoBanner() + `<div class="card" style="max-width:420px;margin:20px auto"><h2>Yönetici girişi</h2>
+      <label>Şifre</label><input id="a-pass" type="password"><div class="row mt"><button class="btn" id="a-login">Giriş</button></div></div>`;
+    const go = () => { adminPass = document.getElementById('a-pass').value; loadAdmin(); };
+    document.getElementById('a-login').onclick = go;
+    document.getElementById('a-pass').onkeydown = e => { if (e.key === 'Enter') go(); };
+    return;
+  }
+  loadAdmin();
+}
+async function loadAdmin() {
+  const r = await api({ action: 'admin', password: adminPass });
+  if (!r.ok) { adminPass = null; try { sessionStorage.removeItem('igg_admin'); } catch (e) {} toast(r.error, true); return renderAdmin(); }
+  try { sessionStorage.setItem('igg_admin', adminPass); } catch (e) {}
+  A = r.data; setTitle(A.title); drawAdmin();
+}
+async function adm(action, extra) {
+  busy(1); const r = await api({ action, password: adminPass, ...extra }); busy(0);
+  if (!r.ok) { if (r.error !== 'HAS_BOOKINGS') toast(r.error, true); return r; }
+  editing = null; await loadAdmin(); return r;
+}
+
+function drawAdmin() {
+  const tabs = [['program', 'Program'], ['rooms', 'Odalar'], ['employers', 'İşverenler'], ['bookings', 'Randevular'], ['settings', 'Ayarlar']];
+  let html = demoBanner() + `<div class="tabs noprint">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'bookings' ? ' (' + A.bookings.length + ')' : ''}</button>`).join('')}
+    <button class="right" id="a-out">Çıkış</button></div>`;
+  html += ({ program: admProgram, rooms: admRooms, employers: admEmployers, bookings: admBookings, settings: admSettings })[adminTab]();
+  $app.innerHTML = html;
+  $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { adminTab = b.dataset.tab; editing = null; drawAdmin(); });
+  document.getElementById('a-out').onclick = () => { adminPass = null; try { sessionStorage.removeItem('igg_admin'); } catch (e) {} renderAdmin(); };
+  bindAdmin();
+}
+
+function admProgram() {
+  const ed = editing && editing.t === 'program' ? byId(A.program, editing.id) : {};
+  const rooms = A.rooms, emps = A.employers.slice().sort((a, b) => empLabel(a).localeCompare(empLabel(b), 'tr'));
+  let h = `<div class="card noprint"><h2>${ed.id ? 'Programı düzenle' : 'İşvereni bir güne ve odaya ata'}</h2>`;
+  if (!rooms.length || !emps.length) h += `<div class="demo">Önce <b>Odalar</b> ve <b>İşverenler</b> sekmelerinden kayıt ekleyin.</div>`;
+  h += `<div class="grid">
+    <div><label>Tarih</label><input type="date" id="p-date" value="${esc(ed.date || '')}"></div>
+    <div><label>Oda</label><select id="p-room"><option value="">Seçin…</option>${rooms.map(r => `<option value="${esc(r.id)}" ${r.id === ed.roomId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
+    <div><label>İşveren</label><select id="p-emp"><option value="">Seçin…</option>${emps.map(e => `<option value="${esc(e.id)}" ${e.id === ed.employerId ? 'selected' : ''}>${esc(empLabel(e))}</option>`).join('')}</select></div>
+    <div><label>Başlangıç</label><input type="time" id="p-start" value="${esc(ed.start || '10:00')}"></div>
+    <div><label>Bitiş</label><input type="time" id="p-end" value="${esc(ed.end || '12:00')}"></div>
+    <div><label>Görüşme süresi (dk)</label><input type="number" min="5" step="5" id="p-dur" value="${esc(ed.dur || '20')}"></div>
+  </div><div class="row mt"><button class="btn" id="p-save">${ed.id ? 'Güncelle' : 'Programa ekle'}</button>${ed.id ? '<button class="btn ghost" id="p-cancel">Vazgeç</button>' : ''}</div>
+  <div class="muted small mt">Aynı odaya aynı gün birden fazla işveren atayabilirsiniz. Öğrenciler, belirlenen süreye göre oluşan saat dilimlerinden birini seçer.</div></div>`;
+
+  const g = groupByDate(A.program);
+  h += `<div class="card"><div class="row"><h2 style="margin:0">Görüşme programı</h2><button class="btn ghost sm right noprint" onclick="window.print()">Yazdır</button></div>`;
+  if (!A.program.length) h += `<div class="empty">Program boş.</div>`;
+  for (const d in g) {
+    h += `<div class="day">${esc(fmtDate(d))}</div><table><tr><th>Oda</th><th>İşveren</th><th>Saat</th><th>Doluluk</th><th class="noprint"></th></tr>`;
+    g[d].slice().sort((a, b) => (byId(A.rooms, a.roomId).name || '').localeCompare(byId(A.rooms, b.roomId).name || '', 'tr') || a.start.localeCompare(b.start)).forEach(p => {
+      const n = A.bookings.filter(b => b.pid === p.id).length, total = slotsOf(p).length;
+      h += `<tr><td><b>${esc(byId(A.rooms, p.roomId).name)}</b></td><td>${esc(empLabel(byId(A.employers, p.employerId)))}</td><td>${esc(p.start)}–${esc(p.end)} <span class="muted small">(${esc(p.dur)} dk)</span></td>
+        <td>${n} / ${total}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="program:${esc(p.id)}">Düzenle</button> <button class="btn danger sm" data-delprog="${esc(p.id)}">Sil</button></td></tr>`;
+    });
+    h += `</table>`;
+  }
+  return h + `</div>`;
+}
+
+function admRooms() {
+  const ed = editing && editing.t === 'rooms' ? byId(A.rooms, editing.id) : {};
+  let h = `<div class="card"><h2>${ed.id ? 'Odayı düzenle' : 'Oda ekle'}</h2><div class="grid">
+    <div><label>Oda adı</label><input id="r-name" value="${esc(ed.name || '')}" placeholder="Örn. A-101"></div>
+    <div><label>Not (kat, bina…)</label><input id="r-note" value="${esc(ed.note || '')}"></div></div>
+    <div class="row mt"><button class="btn" id="r-save">${ed.id ? 'Güncelle' : 'Ekle'}</button>${ed.id ? '<button class="btn ghost" id="x-cancel">Vazgeç</button>' : ''}</div></div>`;
+  h += `<div class="card"><h2>Odalar (${A.rooms.length})</h2>`;
+  if (!A.rooms.length) return h + `<div class="empty">Henüz oda yok.</div></div>`;
+  h += `<table><tr><th>Oda</th><th>Not</th><th>Atanan işveren sayısı</th><th></th></tr>`;
+  A.rooms.slice().sort((a, b) => a.name.localeCompare(b.name, 'tr')).forEach(r => {
+    h += `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.note)}</td><td>${A.program.filter(p => p.roomId === r.id).length}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="rooms:${esc(r.id)}">Düzenle</button> <button class="btn danger sm" data-delroom="${esc(r.id)}">Sil</button></td></tr>`;
+  });
+  return h + `</table></div>`;
+}
+
+function admEmployers() {
+  const ed = editing && editing.t === 'employers' ? byId(A.employers, editing.id) : {};
+  let h = `<div class="card"><h2>${ed.id ? 'İşvereni düzenle' : 'İşveren ekle'}</h2><div class="grid">
+    <div><label>Firma adı</label><input id="m-company" value="${esc(ed.company || '')}"></div>
+    <div><label>Yetkili kişi</label><input id="m-name" value="${esc(ed.name || '')}"></div>
+    <div><label>Giriş kodu (boş bırakılırsa otomatik)</label><input id="m-code" value="${esc(ed.code || '')}"></div></div>
+    <div class="row mt"><button class="btn" id="m-save">${ed.id ? 'Güncelle' : 'Ekle'}</button>${ed.id ? '<button class="btn ghost" id="x-cancel">Vazgeç</button>' : ''}</div>
+    <div class="muted small mt">Giriş kodunu işverene iletin; işveren bu kodla kendi görüşme listesini görür.</div></div>`;
+  h += `<div class="card"><h2>İşverenler (${A.employers.length})</h2>`;
+  if (!A.employers.length) return h + `<div class="empty">Henüz işveren yok.</div></div>`;
+  h += `<table><tr><th>Firma</th><th>Yetkili</th><th>Giriş kodu</th><th>Program</th><th>Randevu</th><th></th></tr>`;
+  A.employers.slice().sort((a, b) => empLabel(a).localeCompare(empLabel(b), 'tr')).forEach(e => {
+    const pids = A.program.filter(p => p.employerId === e.id).map(p => p.id);
+    h += `<tr><td><b>${esc(e.company)}</b></td><td>${esc(e.name)}</td><td><span class="code">${esc(e.code)}</span></td><td>${pids.length} gün/oda</td>
+      <td>${A.bookings.filter(b => pids.includes(b.pid)).length}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="employers:${esc(e.id)}">Düzenle</button> <button class="btn danger sm" data-delemp="${esc(e.id)}">Sil</button></td></tr>`;
+  });
+  return h + `</table></div>`;
+}
+
+function bookingRows() {
+  return A.bookings.map(b => { const p = byId(A.program, b.pid); return { b, p, e: byId(A.employers, p.employerId), r: byId(A.rooms, p.roomId) }; })
+    .sort((x, y) => ((x.p.date || '') + x.b.slot + (x.r.name || '')).localeCompare((y.p.date || '') + y.b.slot + (y.r.name || '')));
+}
+function admBookings() {
+  const rows = bookingRows();
+  let h = `<div class="card"><div class="row"><h2 style="margin:0">Tüm randevular (${rows.length})</h2>
+    <div class="right row noprint"><button class="btn ghost sm" id="b-csv">Excel (CSV) indir</button><button class="btn ghost sm" onclick="window.print()">Yazdır</button></div></div>`;
+  if (!rows.length) return h + `<div class="empty">Henüz randevu yok.</div></div>`;
+  h += `<div style="overflow-x:auto" class="mt"><table><tr><th>Tarih</th><th>Saat</th><th>Oda</th><th>İşveren</th><th>Öğrenci</th><th>No</th><th>Bölüm</th><th>E-posta</th><th class="noprint"></th></tr>`;
+  rows.forEach(({ b, p, e, r }) => {
+    h += `<tr><td>${esc(p.date)}</td><td><b>${esc(b.slot)}</b></td><td>${esc(r.name)}</td><td>${esc(empLabel(e))}</td><td>${esc(b.name)}</td><td>${esc(b.no)}</td><td>${esc(b.dept)}</td><td>${esc(b.email)}</td>
+      <td class="noprint"><button class="btn danger sm" data-delbook="${esc(b.id)}">İptal</button></td></tr>`;
+  });
+  return h + `</table></div></div>`;
+}
+function admSettings() {
+  return `<div class="card" style="max-width:520px"><h2>Ayarlar</h2>
+    <label>Site başlığı</label><input id="st-title" value="${esc(A.title)}">
+    <div class="mt"><label>Yeni yönetici şifresi (değiştirmeyecekseniz boş bırakın)</label><input id="st-pass" type="password"></div>
+    <div class="row mt"><button class="btn" id="st-save">Kaydet</button></div></div>`;
+}
+
+function bindAdmin() {
+  const v = id => (document.getElementById(id) || {}).value || '';
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  on('x-cancel', () => { editing = null; drawAdmin(); });
+  on('p-cancel', () => { editing = null; drawAdmin(); });
+  on('p-save', () => adm('adminSaveProgram', { item: { id: editing && editing.t === 'program' ? editing.id : '', date: v('p-date'), roomId: v('p-room'), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), dur: v('p-dur') } }).then(r => r.ok && toast('Program kaydedildi.')));
+  on('r-save', () => adm('adminSaveRoom', { item: { id: editing && editing.t === 'rooms' ? editing.id : '', name: v('r-name'), note: v('r-note') } }).then(r => r.ok && toast('Oda kaydedildi.')));
+  on('m-save', () => adm('adminSaveEmployer', { item: { id: editing && editing.t === 'employers' ? editing.id : '', company: v('m-company'), name: v('m-name'), code: v('m-code') } }).then(r => r.ok && toast('İşveren kaydedildi.')));
+  on('st-save', async () => { const np = v('st-pass'); const r = await adm('adminSettings', { title: v('st-title'), newPassword: np }); if (r.ok && np) { adminPass = np; try { sessionStorage.setItem('igg_admin', np); } catch (e) {} } if (r.ok) toast('Ayarlar kaydedildi.'); });
+  on('b-csv', exportCsv);
+  $app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.edit.split(':'); editing = { t, id }; drawAdmin(); window.scrollTo(0, 0); });
+  $app.querySelectorAll('[data-delroom]').forEach(b => b.onclick = async () => { if (await confirmBox('Odayı sil', 'Bu oda silinsin mi?', 'Sil')) adm('adminDeleteRoom', { id: b.dataset.delroom }); });
+  $app.querySelectorAll('[data-delemp]').forEach(b => b.onclick = async () => { if (await confirmBox('İşvereni sil', 'Bu işveren silinsin mi?', 'Sil')) adm('adminDeleteEmployer', { id: b.dataset.delemp }); });
+  $app.querySelectorAll('[data-delbook]').forEach(b => b.onclick = async () => { if (await confirmBox('Randevuyu iptal et', 'Bu öğrencinin randevusu silinsin mi?', 'İptal et')) adm('cancel', { id: b.dataset.delbook }).then(r => r.ok && toast('Randevu iptal edildi.')); });
+  $app.querySelectorAll('[data-delprog]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.delprog;
+    if (!await confirmBox('Programı sil', 'Bu atama programdan kaldırılsın mı?', 'Sil')) return;
+    const r = await adm('adminDeleteProgram', { id });
+    if (!r.ok && r.error === 'HAS_BOOKINGS') {
+      const n = A.bookings.filter(x => x.pid === id).length;
+      if (await confirmBox('Randevular da silinecek', `Bu görüşmeye ait <b>${n}</b> öğrenci randevusu var. Program ile birlikte bu randevular da silinecek.`, 'Yine de sil')) adm('adminDeleteProgram', { id, force: true });
+    }
+  });
+}
+
+function exportCsv() {
+  const head = ['Tarih', 'Saat', 'Oda', 'Firma', 'Yetkili', 'Öğrenci', 'Öğrenci No', 'Bölüm', 'E-posta', 'Kayıt zamanı'];
+  const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
+  const lines = [head.map(q).join(';')].concat(bookingRows().map(({ b, p, e, r }) => [p.date, b.slot, r.name, e.company, e.name, b.name, b.no, b.dept, b.email, b.createdAt].map(q).join(';')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'randevular.csv'; a.click();
+}
+
+setRole(role);
+</script>
+</body>
+</html>
