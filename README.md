@@ -14,6 +14,8 @@
 - Görüşme süresi (ör. 20 dk) her atama için ayrı belirlenir; saat dilimleri otomatik oluşur, her dilime bir öğrenci girer.
 - Bir öğrenci aynı işverenden ikinci randevu alamaz ve aynı gün çakışan iki randevu alamaz.
 
+- Site Türkçe, İngilizce ve Rusça kullanılabilir (sağ üstteki **TR / EN / RU**). Seçilen dil tarayıcıda hatırlanır; ilk açılışta tarayıcının dili esas alınır.
+
 Doğrudan bağlantılar: `.../#student`, `.../#employer`, `.../#admin`
 
 ## Dosyalar

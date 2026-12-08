@@ -60,6 +60,7 @@
   .modal{background:#fff;border-radius:14px;padding:22px;max-width:420px;width:100%}
   .modal h3{margin:0 0 10px}
   .right{margin-left:auto}
+  .langs button{padding:8px 10px;font-size:13px}
   .mt{margin-top:12px}
   .code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f2f4f7;padding:2px 6px;border-radius:6px}
   .free{color:#a0a6b1}
@@ -74,11 +75,16 @@
 <body>
 <header>
   <div class="bar">
-    <h1 id="title">İşveren Görüşme Günleri</h1>
+    <h1 id="title"></h1>
     <nav class="roles" id="roles">
-      <button data-role="student">Öğrenci</button>
-      <button data-role="employer">İşveren</button>
-      <button data-role="admin">Yönetici</button>
+      <button data-role="student"></button>
+      <button data-role="employer"></button>
+      <button data-role="admin"></button>
+    </nav>
+    <nav class="roles langs" id="langs">
+      <button data-lang="tr">TR</button>
+      <button data-lang="en">EN</button>
+      <button data-lang="ru">RU</button>
     </nav>
   </div>
 </header>
@@ -86,9 +92,174 @@
 
 <script>
 /* ================= AYAR =================
-   Google Apps Script "Web uygulaması" adresini aşağıya yapıştırın.
-   Boş bırakılırsa site DEMO modunda çalışır (veriler yalnızca bu tarayıcıda tutulur). */
+   Google Apps Script "Web uygulaması" adresi. Boş bırakılırsa site DEMO modunda çalışır. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxK7jpWQ-R6nwNiiFKSYvLvzBgKtaDr_oAsHcZdjyXO646ymbXnPpU3xo2TZsgg-9_3Gw/exec';
+
+/* ================= DİLLER / LANGUAGES / ЯЗЫКИ ================= */
+const I18N = {
+  tr: {
+    _locale: 'tr-TR', appTitle: 'İşveren Görüşme Günleri',
+    roleStudent: 'Öğrenci', roleEmployer: 'İşveren', roleAdmin: 'Yönetici',
+    demo: '<b>Demo modu:</b> Veriler yalnızca bu tarayıcıda saklanıyor. Herkesin ortak kullanması için README\'deki Google Sheets bağlantısını kurun. Demo yönetici şifresi: <span class="code">admin123</span>, demo işveren kodları: 111111 / 222222 / 333333',
+    loading: 'Yükleniyor…', s1: '1. Bilgileriniz', fullName: 'Ad Soyad *', studentNo: 'Öğrenci No *', dept: 'Bölüm', email: 'E-posta',
+    saveInfo: 'Bilgileri kaydet ve randevularımı göster', myAppts: 'Randevularım',
+    myApptsNeedNo: 'Randevularınızı görmek için öğrenci numaranızı girin.', noAppts: 'Henüz randevunuz yok. Aşağıdan bir saat seçin.',
+    thDate: 'Tarih', thTime: 'Saat', thEmployer: 'İşveren', thRoom: 'Oda', cancel: 'İptal',
+    s2: '2. Görüşme saati seçin', search: 'Firma veya kişi ara…', allDays: 'Tüm günler', noProgram: 'Henüz görüşme programı yayınlanmadı.',
+    min: 'dk', yours: 'Sizin randevunuz', taken: 'Dolu', freeCount: '{a} / {b} saat boş',
+    cancelTitle: 'Randevuyu iptal et', cancelQ: 'Bu randevuyu iptal etmek istediğinize emin misiniz?', cancelOk: 'İptal et', cancelled: 'Randevu iptal edildi.',
+    needInfo: 'Önce ad soyad ve öğrenci numaranızı girin.', confirmTitle: 'Randevuyu onayla', when: '{date}, saat <b>{time}</b>',
+    roomLbl: 'Oda', book: 'Randevu al', booked: 'Randevunuz alındı.', back: 'Vazgeç', confirm: 'Onayla',
+    empLogin: 'İşveren girişi', companyEmp: 'Firma / İşveren', choose: 'Seçin…', code: 'Giriş kodu',
+    codeHint: 'Giriş kodu size organizasyon ekibi tarafından iletilir.', login: 'Giriş', pickCompany: 'Firmanızı seçin.',
+    refresh: 'Yenile', print: 'Yazdır', logout: 'Çıkış', nBooked: '{n} öğrenci randevu aldı',
+    noEmpProgram: 'Size atanmış bir görüşme programı henüz yok.', durInterviews: '{d} dk görüşmeler',
+    thStudent: 'Öğrenci', thNo: 'No', thDept: 'Bölüm', thEmail: 'E-posta', emptySlot: '— boş —',
+    adminLogin: 'Yönetici girişi', password: 'Şifre',
+    tabProgram: 'Program', tabRooms: 'Odalar', tabEmployers: 'İşverenler', tabBookings: 'Randevular', tabSettings: 'Ayarlar',
+    editProgram: 'Programı düzenle', assign: 'İşvereni bir güne ve odaya ata',
+    needSetup: 'Önce <b>Odalar</b> ve <b>İşverenler</b> sekmelerinden kayıt ekleyin.',
+    date: 'Tarih', room: 'Oda', employer: 'İşveren', start: 'Başlangıç', end: 'Bitiş', dur: 'Görüşme süresi (dk)',
+    update: 'Güncelle', addToProgram: 'Programa ekle',
+    programHint: 'Aynı odaya aynı gün birden fazla işveren atayabilirsiniz. Öğrenciler, belirlenen süreye göre oluşan saat dilimlerinden birini seçer.',
+    schedule: 'Görüşme programı', scheduleEmpty: 'Program boş.', thFill: 'Doluluk', edit: 'Düzenle', del: 'Sil',
+    savedProgram: 'Program kaydedildi.', savedRoom: 'Oda kaydedildi.', savedEmp: 'İşveren kaydedildi.', savedSettings: 'Ayarlar kaydedildi.',
+    editRoom: 'Odayı düzenle', addRoom: 'Oda ekle', roomName: 'Oda adı', roomPh: 'Örn. A-101', note: 'Not (kat, bina…)', add: 'Ekle',
+    rooms: 'Odalar ({n})', noRooms: 'Henüz oda yok.', thAssigned: 'Atanan işveren sayısı',
+    editEmp: 'İşvereni düzenle', addEmp: 'İşveren ekle', companyName: 'Firma adı', contact: 'Yetkili kişi', codeAuto: 'Giriş kodu (boş bırakılırsa otomatik)',
+    empHint: 'Giriş kodunu işverene iletin; işveren bu kodla kendi görüşme listesini görür.',
+    employers: 'İşverenler ({n})', noEmps: 'Henüz işveren yok.', thCompany: 'Firma', thContact: 'Yetkili', thCode: 'Giriş kodu', thProgram: 'Program', thBookings: 'Randevu',
+    daysRooms: '{n} gün/oda', allBookings: 'Tüm randevular ({n})', csv: 'Excel (CSV) indir', noBookings: 'Henüz randevu yok.',
+    settings: 'Ayarlar', siteTitle: 'Site başlığı', newPass: 'Yeni yönetici şifresi (değiştirmeyecekseniz boş bırakın)', save: 'Kaydet',
+    delRoomT: 'Odayı sil', delRoomQ: 'Bu oda silinsin mi?', delEmpT: 'İşvereni sil', delEmpQ: 'Bu işveren silinsin mi?',
+    delBookQ: 'Bu öğrencinin randevusu silinsin mi?', delProgT: 'Programı sil', delProgQ: 'Bu atama programdan kaldırılsın mı?',
+    hasBookT: 'Randevular da silinecek', hasBookQ: 'Bu görüşmeye ait <b>{n}</b> öğrenci randevusu var. Program ile birlikte bu randevular da silinecek.', delAnyway: 'Yine de sil',
+    csvHead: ['Tarih', 'Saat', 'Oda', 'Firma', 'Yetkili', 'Öğrenci', 'Öğrenci No', 'Bölüm', 'E-posta', 'Kayıt zamanı'],
+    errNetwork: 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
+    errNameNo: 'Ad soyad ve öğrenci numarası zorunludur.', errEmpBusy: 'Bu işveren o gün bu saatlerde başka bir odada.',
+    errEmpInUse: 'Bu işverenin programı var. Önce programdan kaldırın.', errSameEmp: 'Bu işverenle zaten bir görüşmeniz var.',
+    errRoomInUse: 'Bu odaya atanmış program var. Önce programdan kaldırın.', errNoPerm: 'Bu randevuyu iptal etme yetkiniz yok.',
+    errTaken: 'Bu saat az önce başka bir öğrenci tarafından alındı. Lütfen başka bir saat seçin.',
+    errOverlap: 'Bu saat, aynı gün aldığınız başka bir görüşmeyle çakışıyor ({t}).',
+    errEmpName: 'Firma veya kişi adı gerekli.', errSlot: 'Geçersiz saat.', errCode: 'Giriş kodu hatalı.', errNoInterview: 'Görüşme bulunamadı.',
+    errRoomName: 'Oda adı gerekli.', errRoomEmp: 'Oda veya işveren bulunamadı.', errBookingNotFound: 'Randevu bulunamadı.',
+    errRange: 'Saat aralığı ve görüşme süresi geçerli değil.', errFill: 'Tüm alanları doldurun.', errPass: 'Yönetici şifresi hatalı.',
+    errNoRequired: 'Öğrenci numarası gerekli.', errEmpNotFound: 'İşveren bulunamadı.'
+  },
+  en: {
+    _locale: 'en-GB', appTitle: 'Employer Interview Days',
+    roleStudent: 'Student', roleEmployer: 'Employer', roleAdmin: 'Admin',
+    demo: '<b>Demo mode:</b> Data is stored only in this browser. To share it with everyone, set up the Google Sheets connection described in the README. Demo admin password: <span class="code">admin123</span>, demo employer codes: 111111 / 222222 / 333333',
+    loading: 'Loading…', s1: '1. Your details', fullName: 'Full name *', studentNo: 'Student ID *', dept: 'Department', email: 'Email',
+    saveInfo: 'Save my details and show my appointments', myAppts: 'My appointments',
+    myApptsNeedNo: 'Enter your student ID to see your appointments.', noAppts: 'You have no appointments yet. Pick a time below.',
+    thDate: 'Date', thTime: 'Time', thEmployer: 'Employer', thRoom: 'Room', cancel: 'Cancel',
+    s2: '2. Choose an interview time', search: 'Search for a company or person…', allDays: 'All days', noProgram: 'No interview schedule has been published yet.',
+    min: 'min', yours: 'Your appointment', taken: 'Taken', freeCount: '{a} of {b} slots free',
+    cancelTitle: 'Cancel appointment', cancelQ: 'Are you sure you want to cancel this appointment?', cancelOk: 'Cancel appointment', cancelled: 'Appointment cancelled.',
+    needInfo: 'Please enter your full name and student ID first.', confirmTitle: 'Confirm appointment', when: '{date} at <b>{time}</b>',
+    roomLbl: 'Room', book: 'Book', booked: 'Your appointment is booked.', back: 'Back', confirm: 'Confirm',
+    empLogin: 'Employer login', companyEmp: 'Company / employer', choose: 'Select…', code: 'Access code',
+    codeHint: 'The organising team will send you your access code.', login: 'Log in', pickCompany: 'Please select your company.',
+    refresh: 'Refresh', print: 'Print', logout: 'Log out', nBooked: '{n} students booked',
+    noEmpProgram: 'No interview schedule has been assigned to you yet.', durInterviews: '{d}-minute interviews',
+    thStudent: 'Student', thNo: 'ID', thDept: 'Department', thEmail: 'Email', emptySlot: '— free —',
+    adminLogin: 'Admin login', password: 'Password',
+    tabProgram: 'Schedule', tabRooms: 'Rooms', tabEmployers: 'Employers', tabBookings: 'Appointments', tabSettings: 'Settings',
+    editProgram: 'Edit schedule entry', assign: 'Assign an employer to a day and room',
+    needSetup: 'First add entries in the <b>Rooms</b> and <b>Employers</b> tabs.',
+    date: 'Date', room: 'Room', employer: 'Employer', start: 'Start', end: 'End', dur: 'Interview length (min)',
+    update: 'Update', addToProgram: 'Add to schedule',
+    programHint: 'You can assign several employers to the same room on the same day. Students choose one of the time slots generated from the interview length.',
+    schedule: 'Interview schedule', scheduleEmpty: 'The schedule is empty.', thFill: 'Booked', edit: 'Edit', del: 'Delete',
+    savedProgram: 'Schedule saved.', savedRoom: 'Room saved.', savedEmp: 'Employer saved.', savedSettings: 'Settings saved.',
+    editRoom: 'Edit room', addRoom: 'Add room', roomName: 'Room name', roomPh: 'e.g. A-101', note: 'Note (floor, building…)', add: 'Add',
+    rooms: 'Rooms ({n})', noRooms: 'No rooms yet.', thAssigned: 'Employers assigned',
+    editEmp: 'Edit employer', addEmp: 'Add employer', companyName: 'Company name', contact: 'Contact person', codeAuto: 'Access code (generated if left blank)',
+    empHint: 'Send the access code to the employer; they use it to see their own interview list.',
+    employers: 'Employers ({n})', noEmps: 'No employers yet.', thCompany: 'Company', thContact: 'Contact', thCode: 'Access code', thProgram: 'Schedule', thBookings: 'Bookings',
+    daysRooms: '{n} day/room', allBookings: 'All appointments ({n})', csv: 'Download Excel (CSV)', noBookings: 'No appointments yet.',
+    settings: 'Settings', siteTitle: 'Site title', newPass: 'New admin password (leave blank to keep the current one)', save: 'Save',
+    delRoomT: 'Delete room', delRoomQ: 'Delete this room?', delEmpT: 'Delete employer', delEmpQ: 'Delete this employer?',
+    delBookQ: 'Delete this student\'s appointment?', delProgT: 'Delete schedule entry', delProgQ: 'Remove this assignment from the schedule?',
+    hasBookT: 'Appointments will also be deleted', hasBookQ: 'This interview has <b>{n}</b> student appointment(s). They will be deleted together with the schedule entry.', delAnyway: 'Delete anyway',
+    csvHead: ['Date', 'Time', 'Room', 'Company', 'Contact', 'Student', 'Student ID', 'Department', 'Email', 'Booked at'],
+    errNetwork: 'Could not reach the server. Check your internet connection and try again.',
+    errNameNo: 'Full name and student ID are required.', errEmpBusy: 'This employer is already in another room at these times on that day.',
+    errEmpInUse: 'This employer has a schedule. Remove it from the schedule first.', errSameEmp: 'You already have an interview with this employer.',
+    errRoomInUse: 'This room has schedule entries. Remove them from the schedule first.', errNoPerm: 'You are not allowed to cancel this appointment.',
+    errTaken: 'This time was just taken by another student. Please choose another time.',
+    errOverlap: 'This time clashes with another interview you booked on the same day ({t}).',
+    errEmpName: 'A company or person name is required.', errSlot: 'Invalid time.', errCode: 'Wrong access code.', errNoInterview: 'Interview not found.',
+    errRoomName: 'A room name is required.', errRoomEmp: 'Room or employer not found.', errBookingNotFound: 'Appointment not found.',
+    errRange: 'The time range and interview length are not valid.', errFill: 'Please fill in all fields.', errPass: 'Wrong admin password.',
+    errNoRequired: 'A student ID is required.', errEmpNotFound: 'Employer not found.'
+  },
+  ru: {
+    _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
+    roleStudent: 'Студент', roleEmployer: 'Работодатель', roleAdmin: 'Администратор',
+    demo: '<b>Демо-режим:</b> данные хранятся только в этом браузере. Чтобы ими могли пользоваться все, подключите Google Таблицы по инструкции в README. Демо-пароль администратора: <span class="code">admin123</span>, демо-коды работодателей: 111111 / 222222 / 333333',
+    loading: 'Загрузка…', s1: '1. Ваши данные', fullName: 'Имя и фамилия *', studentNo: 'Номер студента *', dept: 'Специальность', email: 'Эл. почта',
+    saveInfo: 'Сохранить данные и показать мои записи', myAppts: 'Мои записи',
+    myApptsNeedNo: 'Введите номер студента, чтобы увидеть свои записи.', noAppts: 'У вас пока нет записей. Выберите время ниже.',
+    thDate: 'Дата', thTime: 'Время', thEmployer: 'Работодатель', thRoom: 'Комната', cancel: 'Отменить',
+    s2: '2. Выберите время собеседования', search: 'Поиск по компании или имени…', allDays: 'Все дни', noProgram: 'Расписание собеседований ещё не опубликовано.',
+    min: 'мин', yours: 'Ваша запись', taken: 'Занято', freeCount: 'Свободно {a} из {b}',
+    cancelTitle: 'Отмена записи', cancelQ: 'Вы уверены, что хотите отменить эту запись?', cancelOk: 'Отменить запись', cancelled: 'Запись отменена.',
+    needInfo: 'Сначала введите имя, фамилию и номер студента.', confirmTitle: 'Подтверждение записи', when: '{date}, в <b>{time}</b>',
+    roomLbl: 'Комната', book: 'Записаться', booked: 'Вы записаны.', back: 'Назад', confirm: 'Подтвердить',
+    empLogin: 'Вход для работодателя', companyEmp: 'Компания / работодатель', choose: 'Выберите…', code: 'Код доступа',
+    codeHint: 'Код доступа вам пришлёт организационная команда.', login: 'Войти', pickCompany: 'Выберите вашу компанию.',
+    refresh: 'Обновить', print: 'Печать', logout: 'Выйти', nBooked: 'Записалось студентов: {n}',
+    noEmpProgram: 'Вам пока не назначено расписание собеседований.', durInterviews: 'собеседования по {d} мин',
+    thStudent: 'Студент', thNo: 'Номер', thDept: 'Специальность', thEmail: 'Эл. почта', emptySlot: '— свободно —',
+    adminLogin: 'Вход для администратора', password: 'Пароль',
+    tabProgram: 'Расписание', tabRooms: 'Комнаты', tabEmployers: 'Работодатели', tabBookings: 'Записи', tabSettings: 'Настройки',
+    editProgram: 'Изменить запись расписания', assign: 'Назначить работодателя на день и комнату',
+    needSetup: 'Сначала добавьте данные во вкладках <b>Комнаты</b> и <b>Работодатели</b>.',
+    date: 'Дата', room: 'Комната', employer: 'Работодатель', start: 'Начало', end: 'Конец', dur: 'Длительность собеседования (мин)',
+    update: 'Сохранить изменения', addToProgram: 'Добавить в расписание',
+    programHint: 'В одну комнату в один день можно назначить нескольких работодателей. Студенты выбирают один из интервалов, рассчитанных по длительности собеседования.',
+    schedule: 'Расписание собеседований', scheduleEmpty: 'Расписание пусто.', thFill: 'Занято', edit: 'Изменить', del: 'Удалить',
+    savedProgram: 'Расписание сохранено.', savedRoom: 'Комната сохранена.', savedEmp: 'Работодатель сохранён.', savedSettings: 'Настройки сохранены.',
+    editRoom: 'Изменить комнату', addRoom: 'Добавить комнату', roomName: 'Название комнаты', roomPh: 'напр. A-101', note: 'Примечание (этаж, корпус…)', add: 'Добавить',
+    rooms: 'Комнаты ({n})', noRooms: 'Комнат пока нет.', thAssigned: 'Назначено работодателей',
+    editEmp: 'Изменить работодателя', addEmp: 'Добавить работодателя', companyName: 'Название компании', contact: 'Контактное лицо', codeAuto: 'Код доступа (если оставить пустым, создаётся автоматически)',
+    empHint: 'Передайте код работодателю: по нему он увидит свой список собеседований.',
+    employers: 'Работодатели ({n})', noEmps: 'Работодателей пока нет.', thCompany: 'Компания', thContact: 'Контакт', thCode: 'Код доступа', thProgram: 'Расписание', thBookings: 'Записи',
+    daysRooms: 'дней/комнат: {n}', allBookings: 'Все записи ({n})', csv: 'Скачать Excel (CSV)', noBookings: 'Записей пока нет.',
+    settings: 'Настройки', siteTitle: 'Заголовок сайта', newPass: 'Новый пароль администратора (оставьте пустым, чтобы не менять)', save: 'Сохранить',
+    delRoomT: 'Удаление комнаты', delRoomQ: 'Удалить эту комнату?', delEmpT: 'Удаление работодателя', delEmpQ: 'Удалить этого работодателя?',
+    delBookQ: 'Удалить запись этого студента?', delProgT: 'Удаление из расписания', delProgQ: 'Убрать это назначение из расписания?',
+    hasBookT: 'Записи тоже будут удалены', hasBookQ: 'На это собеседование записано студентов: <b>{n}</b>. Их записи будут удалены вместе с назначением.', delAnyway: 'Всё равно удалить',
+    csvHead: ['Дата', 'Время', 'Комната', 'Компания', 'Контакт', 'Студент', 'Номер студента', 'Специальность', 'Эл. почта', 'Время записи'],
+    errNetwork: 'Не удалось связаться с сервером. Проверьте подключение к интернету и попробуйте ещё раз.',
+    errNameNo: 'Имя, фамилия и номер студента обязательны.', errEmpBusy: 'В эти часы этот работодатель уже находится в другой комнате.',
+    errEmpInUse: 'У этого работодателя есть расписание. Сначала уберите его из расписания.', errSameEmp: 'У вас уже есть собеседование с этим работодателем.',
+    errRoomInUse: 'На эту комнату есть назначения. Сначала уберите их из расписания.', errNoPerm: 'У вас нет права отменить эту запись.',
+    errTaken: 'Это время только что занял другой студент. Пожалуйста, выберите другое время.',
+    errOverlap: 'Это время пересекается с другим вашим собеседованием в тот же день ({t}).',
+    errEmpName: 'Укажите название компании или имя.', errSlot: 'Недопустимое время.', errCode: 'Неверный код доступа.', errNoInterview: 'Собеседование не найдено.',
+    errRoomName: 'Укажите название комнаты.', errRoomEmp: 'Комната или работодатель не найдены.', errBookingNotFound: 'Запись не найдена.',
+    errRange: 'Неверный интервал времени или длительность собеседования.', errFill: 'Заполните все поля.', errPass: 'Неверный пароль администратора.',
+    errNoRequired: 'Укажите номер студента.', errEmpNotFound: 'Работодатель не найден.'
+  }
+};
+let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
+function t(key, vars) {
+  let s = (I18N[lang] && I18N[lang][key] !== undefined) ? I18N[lang][key] : (I18N.tr[key] !== undefined ? I18N.tr[key] : key);
+  if (vars && typeof s === 'string') for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  return s;
+}
+/* Sunucudan gelen Türkçe hata mesajlarını seçili dile çevirir (Apps Script'i yeniden dağıtmaya gerek kalmaz). */
+function trErr(msg) {
+  msg = String(msg || '');
+  const m = msg.match(/^Bu saat, aynı gün aldığınız.*\((.*)\)\.?$/);
+  if (m) return t('errOverlap', { t: m[1] });
+  for (const k in I18N.tr) if (k.indexOf('err') === 0 && I18N.tr[k] === msg) return t(k);
+  return msg;
+}
+
 
 /* ===== ORTAK İŞ MANTIĞI (hem tarayıcıda demo modunda hem Google Apps Script'te çalışır) ===== */
 var TABLES = {
@@ -256,8 +427,7 @@ function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage
 let memDb = null;
 function demoSeed() {
   const db = { rooms: [], employers: [], program: [], bookings: [], settings: [{ key: 'adminPassword', value: 'admin123' }, { key: 'title', value: 'İşveren Görüşme Günleri' }] };
-  const r1 = { id: 'r1', name: 'Oda A-101', note: 'Zemin kat' }, r2 = { id: 'r2', name: 'Oda B-204', note: '2. kat' };
-  db.rooms.push(r1, r2);
+  db.rooms.push({ id: 'r1', name: 'A-101', note: '' }, { id: 'r2', name: 'B-204', note: '' });
   db.employers.push(
     { id: 'e1', name: 'Ayşe Demir', company: 'Örnek Otel A.Ş.', code: '111111' },
     { id: 'e2', name: 'Mehmet Kaya', company: 'Örnek Restoran Grubu', code: '222222' },
@@ -273,34 +443,37 @@ function demoLoad() { return store(LS_KEY) || memDb || demoSeed(); }
 function demoSave(db) { memDb = db; store(LS_KEY, db); }
 
 async function api(req) {
+  let out;
   try {
     if (!API_URL) {
-      const db = demoLoad(); const out = handle(db, JSON.parse(JSON.stringify(req)));
+      const db = demoLoad(); out = handle(db, JSON.parse(JSON.stringify(req)));
       if (out.changed) demoSave(db); delete out.changed;
-      return JSON.parse(JSON.stringify(out));
+      out = JSON.parse(JSON.stringify(out));
+    } else {
+      const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(req) });
+      out = await r.json();
     }
-    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(req) });
-    return await r.json();
-  } catch (e) {
-    return { ok: false, error: 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.' };
-  }
+  } catch (e) { out = { ok: false, error: I18N.tr.errNetwork }; }
+  if (!out.ok && out.error && out.error !== 'HAS_BOOKINGS') out.error = trErr(out.error);
+  return out;
 }
 
 /* ================= YARDIMCILAR ================= */
 const $app = document.getElementById('app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtDate = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+const fmtDate = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString(t('_locale'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+const cmp = (a, b) => String(a || '').localeCompare(String(b || ''), t('_locale'));
 const byId = (list, id) => list.find(x => x.id === id) || {};
 const empLabel = e => e.company ? (e.company + (e.name ? ' — ' + e.name : '')) : (e.name || '');
 function toast(msg, isErr) {
-  const t = document.createElement('div'); t.className = 'toast' + (isErr ? ' err' : ''); t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), isErr ? 4500 : 2600);
+  const el = document.createElement('div'); el.className = 'toast' + (isErr ? ' err' : ''); el.textContent = msg;
+  document.body.appendChild(el); setTimeout(() => el.remove(), isErr ? 4500 : 2600);
 }
-function confirmBox(title, html, okText = 'Onayla') {
+function confirmBox(title, html, okText) {
   return new Promise(res => {
     const bg = document.createElement('div'); bg.className = 'modal-bg';
     bg.innerHTML = `<div class="modal"><h3>${esc(title)}</h3><div>${html}</div>
-      <div class="row mt" style="justify-content:flex-end"><button class="btn ghost" data-x="0">Vazgeç</button><button class="btn" data-x="1">${esc(okText)}</button></div></div>`;
+      <div class="row mt" style="justify-content:flex-end"><button class="btn ghost" data-x="0">${esc(t('back'))}</button><button class="btn" data-x="1">${esc(okText || t('confirm'))}</button></div></div>`;
     bg.addEventListener('click', e => { const x = e.target.dataset.x; if (x !== undefined || e.target === bg) { bg.remove(); res(x === '1'); } });
     document.body.appendChild(bg);
   });
@@ -309,21 +482,40 @@ function sortProg(list) { return list.slice().sort((a, b) => (a.date + a.start).
 function groupByDate(list) { const g = {}; sortProg(list).forEach(p => (g[p.date] = g[p.date] || []).push(p)); return g; }
 function busy(on) { $app.classList.toggle('loading', !!on); }
 
-/* ================= ROL SEÇİMİ ================= */
+/* ================= BAŞLIK, ROL VE DİL ================= */
+let siteTitle = '';
+function setTitle(raw) {
+  if (raw !== undefined) siteTitle = raw;
+  const shown = (!siteTitle || siteTitle === I18N.tr.appTitle) ? t('appTitle') : siteTitle;
+  document.getElementById('title').textContent = shown; document.title = shown;
+}
+function paintChrome() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('#roles button').forEach(b => { b.textContent = t({ student: 'roleStudent', employer: 'roleEmployer', admin: 'roleAdmin' }[b.dataset.role]); b.classList.toggle('on', b.dataset.role === role); });
+  document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  setTitle();
+}
 let role = (location.hash.replace('#', '') || store('igg_role') || 'student');
 function setRole(r) {
   role = ['student', 'employer', 'admin'].includes(r) ? r : 'student';
   store('igg_role', role); history.replaceState(null, '', '#' + role);
-  document.querySelectorAll('#roles button').forEach(b => b.classList.toggle('on', b.dataset.role === role));
-  render();
+  paintChrome(); render();
 }
 document.getElementById('roles').addEventListener('click', e => { if (e.target.dataset.role) setRole(e.target.dataset.role); });
-
-function demoBanner() {
-  return API_URL ? '' : `<div class="demo noprint"><b>Demo modu:</b> Veriler yalnızca bu tarayıcıda saklanıyor. Herkesin ortak kullanması için README'deki Google Sheets bağlantısını kurun. Demo yönetici şifresi: <span class="code">admin123</span>, demo işveren kodları: 111111 / 222222 / 333333</div>`;
+document.getElementById('langs').addEventListener('click', e => {
+  const l = e.target.dataset.lang; if (!l || l === lang) return;
+  lang = l; try { localStorage.setItem('igg_lang', l); } catch (x) {}
+  paintChrome(); redraw();
+});
+/* Dil değişince sunucuya tekrar gitmeden ekranı yeniden çiz */
+function redraw() {
+  if (role === 'student' && pub) return drawStudent();
+  if (role === 'employer' && empData) return drawEmployer();
+  if (role === 'admin' && A && adminPass) return drawAdmin();
+  render();
 }
-function setTitle(t) { if (t) { document.getElementById('title').textContent = t; document.title = t; } }
 
+function demoBanner() { return API_URL ? '' : `<div class="demo noprint">${t('demo')}</div>`; }
 function render() {
   if (role === 'student') return renderStudent();
   if (role === 'employer') return renderEmployer();
@@ -335,53 +527,53 @@ let stu = store('igg_student') || { name: '', no: '', dept: '', email: '' };
 let stuDate = 'all', stuSearch = '', pub = null, myBookings = [];
 
 async function renderStudent() {
-  $app.innerHTML = demoBanner() + '<div class="empty">Yükleniyor…</div>';
+  $app.innerHTML = demoBanner() + `<div class="empty">${t('loading')}</div>`;
   const r = await api({ action: 'public' });
   if (!r.ok) { $app.innerHTML = demoBanner() + `<div class="card empty">${esc(r.error)}</div>`; return; }
   pub = r.data; setTitle(pub.title);
   if (stu.no) { const m = await api({ action: 'my', no: stu.no }); myBookings = m.ok ? m.data : []; } else myBookings = [];
-  drawStudent();
+  if (role === 'student') drawStudent();
 }
 
 function drawStudent() {
   const dates = [...new Set(pub.program.map(p => p.date))].sort();
-  const taken = new Set(pub.taken.map(t => t.pid + '|' + t.slot));
+  const taken = new Set(pub.taken.map(x => x.pid + '|' + x.slot));
   const mine = new Set(myBookings.map(b => b.pid + '|' + b.slot));
-  const q = stuSearch.toLocaleLowerCase('tr');
+  const q = stuSearch.toLocaleLowerCase(t('_locale'));
   const prog = pub.program.filter(p => (stuDate === 'all' || p.date === stuDate) &&
-    (!q || empLabel(byId(pub.employers, p.employerId)).toLocaleLowerCase('tr').includes(q)));
+    (!q || empLabel(byId(pub.employers, p.employerId)).toLocaleLowerCase(t('_locale')).includes(q)));
   const groups = groupByDate(prog);
 
   let html = demoBanner() + `
   <div class="card noprint">
-    <h2>1. Bilgileriniz</h2>
+    <h2>${t('s1')}</h2>
     <div class="grid">
-      <div><label>Ad Soyad *</label><input id="s-name" value="${esc(stu.name)}" autocomplete="name"></div>
-      <div><label>Öğrenci No *</label><input id="s-no" value="${esc(stu.no)}" inputmode="numeric"></div>
-      <div><label>Bölüm</label><input id="s-dept" value="${esc(stu.dept)}"></div>
-      <div><label>E-posta</label><input id="s-email" type="email" value="${esc(stu.email)}"></div>
+      <div><label>${t('fullName')}</label><input id="s-name" value="${esc(stu.name)}" autocomplete="name"></div>
+      <div><label>${t('studentNo')}</label><input id="s-no" value="${esc(stu.no)}" inputmode="numeric"></div>
+      <div><label>${t('dept')}</label><input id="s-dept" value="${esc(stu.dept)}"></div>
+      <div><label>${t('email')}</label><input id="s-email" type="email" value="${esc(stu.email)}"></div>
     </div>
-    <div class="row mt"><button class="btn ghost sm" id="s-save">Bilgileri kaydet ve randevularımı göster</button></div>
+    <div class="row mt"><button class="btn ghost sm" id="s-save">${t('saveInfo')}</button></div>
   </div>`;
 
-  html += `<div class="card"><h2>Randevularım</h2>`;
-  if (!stu.no) html += `<div class="muted">Randevularınızı görmek için öğrenci numaranızı girin.</div>`;
-  else if (!myBookings.length) html += `<div class="muted">Henüz randevunuz yok. Aşağıdan bir saat seçin.</div>`;
+  html += `<div class="card"><h2>${t('myAppts')}</h2>`;
+  if (!stu.no) html += `<div class="muted">${t('myApptsNeedNo')}</div>`;
+  else if (!myBookings.length) html += `<div class="muted">${t('noAppts')}</div>`;
   else {
-    html += `<table><tr><th>Tarih</th><th>Saat</th><th>İşveren</th><th>Oda</th><th></th></tr>`;
+    html += `<div style="overflow-x:auto"><table><tr><th>${t('thDate')}</th><th>${t('thTime')}</th><th>${t('thEmployer')}</th><th>${t('thRoom')}</th><th></th></tr>`;
     myBookings.map(b => ({ b, p: byId(pub.program, b.pid) })).sort((x, y) => ((x.p.date || '') + x.b.slot).localeCompare((y.p.date || '') + y.b.slot)).forEach(({ b, p }) => {
       html += `<tr><td>${esc(fmtDate(p.date))}</td><td><b>${esc(b.slot)}</b></td><td>${esc(empLabel(byId(pub.employers, p.employerId)))}</td><td>${esc(byId(pub.rooms, p.roomId).name)}</td>
-      <td style="text-align:right"><button class="btn danger sm" data-cancel="${esc(b.id)}">İptal</button></td></tr>`;
+      <td style="text-align:right"><button class="btn danger sm" data-cancel="${esc(b.id)}">${t('cancel')}</button></td></tr>`;
     });
-    html += `</table>`;
+    html += `</table></div>`;
   }
   html += `</div>`;
 
-  html += `<div class="card"><h2>2. Görüşme saati seçin</h2>
-    <div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:220px"><input id="s-search" placeholder="Firma veya kişi ara…" value="${esc(stuSearch)}"></div></div>
-    <div class="chips"><button class="chip ${stuDate === 'all' ? 'on' : ''}" data-date="all">Tüm günler</button>
+  html += `<div class="card"><h2>${t('s2')}</h2>
+    <div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:220px"><input id="s-search" placeholder="${esc(t('search'))}" value="${esc(stuSearch)}"></div></div>
+    <div class="chips"><button class="chip ${stuDate === 'all' ? 'on' : ''}" data-date="all">${t('allDays')}</button>
     ${dates.map(d => `<button class="chip ${stuDate === d ? 'on' : ''}" data-date="${esc(d)}">${esc(fmtDate(d))}</button>`).join('')}</div>`;
-  if (!prog.length) html += `<div class="empty">Henüz görüşme programı yayınlanmadı.</div>`;
+  if (!prog.length) html += `<div class="empty">${t('noProgram')}</div>`;
   for (const d in groups) {
     html += `<div class="day">${esc(fmtDate(d))}</div><div class="slot-card">`;
     groups[d].forEach(p => {
@@ -389,14 +581,14 @@ function drawStudent() {
       const sl = slotsOf(p);
       html += `<div class="card" style="margin:0"><div class="who"><div><div class="firm">${esc(e.company || e.name)}</div>
         ${e.company && e.name ? `<div class="muted small">${esc(e.name)}</div>` : ''}</div>
-        <div><span class="pill">${esc(room.name || '-')}</span> <span class="muted small">${esc(p.start)}–${esc(p.end)} · ${esc(p.dur)} dk</span></div></div>
-        <div class="slots mt">${sl.map(t => {
-          const k = p.id + '|' + t;
-          if (mine.has(k)) return `<button class="slot mine" disabled title="Sizin randevunuz">${t} ✓</button>`;
-          if (taken.has(k)) return `<button class="slot taken" disabled title="Dolu">${t}</button>`;
-          return `<button class="slot" data-pid="${esc(p.id)}" data-slot="${t}">${t}</button>`;
+        <div><span class="pill">${esc(room.name || '-')}</span> <span class="muted small">${esc(p.start)}–${esc(p.end)} · ${esc(p.dur)} ${t('min')}</span></div></div>
+        <div class="slots mt">${sl.map(x => {
+          const k = p.id + '|' + x;
+          if (mine.has(k)) return `<button class="slot mine" disabled title="${esc(t('yours'))}">${x} ✓</button>`;
+          if (taken.has(k)) return `<button class="slot taken" disabled title="${esc(t('taken'))}">${x}</button>`;
+          return `<button class="slot" data-pid="${esc(p.id)}" data-slot="${x}">${x}</button>`;
         }).join('')}</div>
-        <div class="muted small mt">${sl.filter(t => !taken.has(p.id + '|' + t)).length} / ${sl.length} saat boş</div></div>`;
+        <div class="muted small mt">${t('freeCount', { a: sl.filter(x => !taken.has(p.id + '|' + x)).length, b: sl.length })}</div></div>`;
     });
     html += `</div>`;
   }
@@ -409,74 +601,82 @@ function drawStudent() {
   sEl.oninput = () => { stuSearch = sEl.value; const pos = sEl.selectionStart; drawStudent(); const n = document.getElementById('s-search'); n.focus(); n.setSelectionRange(pos, pos); };
   $app.querySelectorAll('[data-date]').forEach(b => b.onclick = () => { stuDate = b.dataset.date; drawStudent(); });
   $app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
-    if (!await confirmBox('Randevuyu iptal et', 'Bu randevuyu iptal etmek istediğinize emin misiniz?', 'İptal et')) return;
+    if (!await confirmBox(t('cancelTitle'), esc(t('cancelQ')), t('cancelOk'))) return;
     busy(1); const r = await api({ action: 'cancel', id: b.dataset.cancel, no: stu.no }); busy(0);
-    if (!r.ok) return toast(r.error, true); toast('Randevu iptal edildi.'); renderStudent();
+    if (!r.ok) return toast(r.error, true); toast(t('cancelled')); renderStudent();
   });
   $app.querySelectorAll('.slot[data-pid]').forEach(b => b.onclick = async () => {
     const cur = readStu();
-    if (!cur.name || !cur.no) { toast('Önce ad soyad ve öğrenci numaranızı girin.', true); document.getElementById('s-name').focus(); return; }
+    if (!cur.name || !cur.no) { toast(t('needInfo'), true); document.getElementById('s-name').focus(); return; }
     stu = cur; store('igg_student', stu);
     const p = byId(pub.program, b.dataset.pid), e = byId(pub.employers, p.employerId), room = byId(pub.rooms, p.roomId);
-    const ok = await confirmBox('Randevuyu onayla', `<p><b>${esc(empLabel(e))}</b><br>${esc(fmtDate(p.date))}, saat <b>${esc(b.dataset.slot)}</b><br>Oda: ${esc(room.name)}</p><p class="muted small">${esc(stu.name)} · ${esc(stu.no)}</p>`, 'Randevu al');
+    const ok = await confirmBox(t('confirmTitle'), `<p><b>${esc(empLabel(e))}</b><br>${t('when', { date: esc(fmtDate(p.date)), time: esc(b.dataset.slot) })}<br>${t('roomLbl')}: ${esc(room.name)}</p><p class="muted small">${esc(stu.name)} · ${esc(stu.no)}</p>`, t('book'));
     if (!ok) return;
     busy(1); const r = await api({ action: 'book', pid: p.id, slot: b.dataset.slot, ...stu }); busy(0);
     if (!r.ok) { toast(r.error, true); return renderStudent(); }
-    toast('Randevunuz alındı.'); renderStudent();
+    toast(t('booked')); renderStudent();
   });
 }
 
 /* ================= İŞVEREN ================= */
-let empSession = null; try { empSession = JSON.parse(sessionStorage.getItem('igg_emp')); } catch (e) {}
+let empSession = null, empData = null, empList = null; try { empSession = JSON.parse(sessionStorage.getItem('igg_emp')); } catch (e) {}
 async function renderEmployer() {
   if (empSession) return loadEmployer();
-  $app.innerHTML = demoBanner() + '<div class="empty">Yükleniyor…</div>';
+  empData = null;
+  $app.innerHTML = demoBanner() + `<div class="empty">${t('loading')}</div>`;
   const r = await api({ action: 'public' });
   if (!r.ok) { $app.innerHTML = `<div class="card empty">${esc(r.error)}</div>`; return; }
-  setTitle(r.data.title);
-  const emps = r.data.employers.slice().sort((a, b) => empLabel(a).localeCompare(empLabel(b), 'tr'));
+  setTitle(r.data.title); empList = r.data.employers;
+  if (role === 'employer') drawEmployerLogin();
+}
+function drawEmployerLogin() {
+  const emps = empList.slice().sort((a, b) => cmp(empLabel(a), empLabel(b)));
   $app.innerHTML = demoBanner() + `<div class="card" style="max-width:460px;margin:20px auto">
-    <h2>İşveren girişi</h2>
-    <div><label>Firma / İşveren</label><select id="e-id"><option value="">Seçin…</option>${emps.map(e => `<option value="${esc(e.id)}">${esc(empLabel(e))}</option>`).join('')}</select></div>
-    <div class="mt"><label>Giriş kodu</label><input id="e-code" type="password" inputmode="numeric"></div>
-    <div class="muted small mt">Giriş kodu size organizasyon ekibi tarafından iletilir.</div>
-    <div class="row mt"><button class="btn" id="e-login">Giriş</button></div></div>`;
-  const go = async () => {
+    <h2>${t('empLogin')}</h2>
+    <div><label>${t('companyEmp')}</label><select id="e-id"><option value="">${t('choose')}</option>${emps.map(e => `<option value="${esc(e.id)}">${esc(empLabel(e))}</option>`).join('')}</select></div>
+    <div class="mt"><label>${t('code')}</label><input id="e-code" type="password" inputmode="numeric"></div>
+    <div class="muted small mt">${t('codeHint')}</div>
+    <div class="row mt"><button class="btn" id="e-login">${t('login')}</button></div></div>`;
+  const go = () => {
     empSession = { employerId: document.getElementById('e-id').value, code: document.getElementById('e-code').value.trim() };
-    if (!empSession.employerId) { empSession = null; return toast('Firmanızı seçin.', true); }
+    if (!empSession.employerId) { empSession = null; return toast(t('pickCompany'), true); }
     loadEmployer();
   };
   document.getElementById('e-login').onclick = go;
   document.getElementById('e-code').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
 async function loadEmployer() {
-  $app.innerHTML = demoBanner() + '<div class="empty">Yükleniyor…</div>';
+  $app.innerHTML = demoBanner() + `<div class="empty">${t('loading')}</div>`;
   const r = await api({ action: 'employer', ...empSession });
-  if (!r.ok) { empSession = null; try { sessionStorage.removeItem('igg_emp'); } catch (e) {} toast(r.error, true); return renderEmployer(); }
+  if (!r.ok) { empSession = null; empData = null; try { sessionStorage.removeItem('igg_emp'); } catch (e) {} toast(r.error, true); return renderEmployer(); }
   try { sessionStorage.setItem('igg_emp', JSON.stringify(empSession)); } catch (e) {}
-  const { employer, program, rooms, bookings } = r.data;
-  const total = bookings.length;
+  empData = r.data;
+  if (role === 'employer') drawEmployer();
+}
+function drawEmployer() {
+  if (!empData) return drawEmployerLogin();
+  const { employer, program, rooms, bookings } = empData;
   let html = demoBanner() + `<div class="card"><div class="row"><div><h2 style="margin:0">${esc(employer.company || employer.name)}</h2>
-    <div class="muted">${esc(employer.name)}</div></div>
-    <div class="right row noprint"><button class="btn ghost sm" id="e-ref">Yenile</button><button class="btn ghost sm" onclick="window.print()">Yazdır</button><button class="btn ghost sm" id="e-out">Çıkış</button></div></div>
-    <div class="mt"><span class="pill">${total} öğrenci randevu aldı</span></div></div>`;
-  if (!program.length) html += `<div class="card empty">Size atanmış bir görüşme programı henüz yok.</div>`;
+    <div class="muted">${esc(employer.company ? employer.name : '')}</div></div>
+    <div class="right row noprint"><button class="btn ghost sm" id="e-ref">${t('refresh')}</button><button class="btn ghost sm" onclick="window.print()">${t('print')}</button><button class="btn ghost sm" id="e-out">${t('logout')}</button></div></div>
+    <div class="mt"><span class="pill">${t('nBooked', { n: bookings.length })}</span></div></div>`;
+  if (!program.length) html += `<div class="card empty">${t('noEmpProgram')}</div>`;
   sortProg(program).forEach(p => {
     const room = byId(rooms, p.roomId);
     const bmap = {}; bookings.filter(b => b.pid === p.id).forEach(b => bmap[b.slot] = b);
     const sl = slotsOf(p);
     const extra = bookings.filter(b => b.pid === p.id && !sl.includes(b.slot));
     html += `<div class="card print-block"><h3>${esc(fmtDate(p.date))}</h3>
-      <div class="muted" style="margin-bottom:10px"><span class="pill">${esc(room.name || '-')}</span> ${esc(room.note || '')} · ${esc(p.start)}–${esc(p.end)} · ${esc(p.dur)} dk görüşmeler</div>
-      <table><tr><th style="width:70px">Saat</th><th>Öğrenci</th><th>No</th><th>Bölüm</th><th>E-posta</th></tr>
-      ${sl.concat(extra.map(b => b.slot)).map(t => { const b = bmap[t]; return b
-        ? `<tr><td><b>${esc(t)}</b></td><td>${esc(b.name)}</td><td>${esc(b.no)}</td><td>${esc(b.dept)}</td><td>${esc(b.email)}</td></tr>`
-        : `<tr><td>${esc(t)}</td><td class="free" colspan="4">— boş —</td></tr>`; }).join('')}
-      </table></div>`;
+      <div class="muted" style="margin-bottom:10px"><span class="pill">${esc(room.name || '-')}</span> ${esc(room.note || '')} · ${esc(p.start)}–${esc(p.end)} · ${t('durInterviews', { d: esc(p.dur) })}</div>
+      <div style="overflow-x:auto"><table><tr><th style="width:70px">${t('thTime')}</th><th>${t('thStudent')}</th><th>${t('thNo')}</th><th>${t('thDept')}</th><th>${t('thEmail')}</th></tr>
+      ${sl.concat(extra.map(b => b.slot)).map(x => { const b = bmap[x]; return b
+        ? `<tr><td><b>${esc(x)}</b></td><td>${esc(b.name)}</td><td>${esc(b.no)}</td><td>${esc(b.dept)}</td><td>${esc(b.email)}</td></tr>`
+        : `<tr><td>${esc(x)}</td><td class="free" colspan="4">${t('emptySlot')}</td></tr>`; }).join('')}
+      </table></div></div>`;
   });
   $app.innerHTML = html;
   document.getElementById('e-ref').onclick = loadEmployer;
-  document.getElementById('e-out').onclick = () => { empSession = null; try { sessionStorage.removeItem('igg_emp'); } catch (e) {} renderEmployer(); };
+  document.getElementById('e-out').onclick = () => { empSession = null; empData = null; try { sessionStorage.removeItem('igg_emp'); } catch (e) {} renderEmployer(); };
 }
 
 /* ================= YÖNETİCİ ================= */
@@ -485,8 +685,9 @@ let adminTab = 'program', A = null, editing = null;
 
 async function renderAdmin() {
   if (!adminPass) {
-    $app.innerHTML = demoBanner() + `<div class="card" style="max-width:420px;margin:20px auto"><h2>Yönetici girişi</h2>
-      <label>Şifre</label><input id="a-pass" type="password"><div class="row mt"><button class="btn" id="a-login">Giriş</button></div></div>`;
+    A = null;
+    $app.innerHTML = demoBanner() + `<div class="card" style="max-width:420px;margin:20px auto"><h2>${t('adminLogin')}</h2>
+      <label>${t('password')}</label><input id="a-pass" type="password"><div class="row mt"><button class="btn" id="a-login">${t('login')}</button></div></div>`;
     const go = () => { adminPass = document.getElementById('a-pass').value; loadAdmin(); };
     document.getElementById('a-login').onclick = go;
     document.getElementById('a-pass').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -498,7 +699,8 @@ async function loadAdmin() {
   const r = await api({ action: 'admin', password: adminPass });
   if (!r.ok) { adminPass = null; try { sessionStorage.removeItem('igg_admin'); } catch (e) {} toast(r.error, true); return renderAdmin(); }
   try { sessionStorage.setItem('igg_admin', adminPass); } catch (e) {}
-  A = r.data; setTitle(A.title); drawAdmin();
+  A = r.data; setTitle(A.title);
+  if (role === 'admin') drawAdmin();
 }
 async function adm(action, extra) {
   busy(1); const r = await api({ action, password: adminPass, ...extra }); busy(0);
@@ -507,80 +709,80 @@ async function adm(action, extra) {
 }
 
 function drawAdmin() {
-  const tabs = [['program', 'Program'], ['rooms', 'Odalar'], ['employers', 'İşverenler'], ['bookings', 'Randevular'], ['settings', 'Ayarlar']];
-  let html = demoBanner() + `<div class="tabs noprint">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'bookings' ? ' (' + A.bookings.length + ')' : ''}</button>`).join('')}
-    <button class="right" id="a-out">Çıkış</button></div>`;
+  const tabs = [['program', 'tabProgram'], ['rooms', 'tabRooms'], ['employers', 'tabEmployers'], ['bookings', 'tabBookings'], ['settings', 'tabSettings']];
+  let html = demoBanner() + `<div class="tabs noprint">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'on' : ''}" data-tab="${k}">${t(l)}${k === 'bookings' ? ' (' + A.bookings.length + ')' : ''}</button>`).join('')}
+    <button class="right" id="a-out">${t('logout')}</button></div>`;
   html += ({ program: admProgram, rooms: admRooms, employers: admEmployers, bookings: admBookings, settings: admSettings })[adminTab]();
   $app.innerHTML = html;
   $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { adminTab = b.dataset.tab; editing = null; drawAdmin(); });
-  document.getElementById('a-out').onclick = () => { adminPass = null; try { sessionStorage.removeItem('igg_admin'); } catch (e) {} renderAdmin(); };
+  document.getElementById('a-out').onclick = () => { adminPass = null; A = null; try { sessionStorage.removeItem('igg_admin'); } catch (e) {} renderAdmin(); };
   bindAdmin();
 }
 
 function admProgram() {
   const ed = editing && editing.t === 'program' ? byId(A.program, editing.id) : {};
-  const rooms = A.rooms, emps = A.employers.slice().sort((a, b) => empLabel(a).localeCompare(empLabel(b), 'tr'));
-  let h = `<div class="card noprint"><h2>${ed.id ? 'Programı düzenle' : 'İşvereni bir güne ve odaya ata'}</h2>`;
-  if (!rooms.length || !emps.length) h += `<div class="demo">Önce <b>Odalar</b> ve <b>İşverenler</b> sekmelerinden kayıt ekleyin.</div>`;
+  const rooms = A.rooms, emps = A.employers.slice().sort((a, b) => cmp(empLabel(a), empLabel(b)));
+  let h = `<div class="card noprint"><h2>${ed.id ? t('editProgram') : t('assign')}</h2>`;
+  if (!rooms.length || !emps.length) h += `<div class="demo">${t('needSetup')}</div>`;
   h += `<div class="grid">
-    <div><label>Tarih</label><input type="date" id="p-date" value="${esc(ed.date || '')}"></div>
-    <div><label>Oda</label><select id="p-room"><option value="">Seçin…</option>${rooms.map(r => `<option value="${esc(r.id)}" ${r.id === ed.roomId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
-    <div><label>İşveren</label><select id="p-emp"><option value="">Seçin…</option>${emps.map(e => `<option value="${esc(e.id)}" ${e.id === ed.employerId ? 'selected' : ''}>${esc(empLabel(e))}</option>`).join('')}</select></div>
-    <div><label>Başlangıç</label><input type="time" id="p-start" value="${esc(ed.start || '10:00')}"></div>
-    <div><label>Bitiş</label><input type="time" id="p-end" value="${esc(ed.end || '12:00')}"></div>
-    <div><label>Görüşme süresi (dk)</label><input type="number" min="5" step="5" id="p-dur" value="${esc(ed.dur || '20')}"></div>
-  </div><div class="row mt"><button class="btn" id="p-save">${ed.id ? 'Güncelle' : 'Programa ekle'}</button>${ed.id ? '<button class="btn ghost" id="p-cancel">Vazgeç</button>' : ''}</div>
-  <div class="muted small mt">Aynı odaya aynı gün birden fazla işveren atayabilirsiniz. Öğrenciler, belirlenen süreye göre oluşan saat dilimlerinden birini seçer.</div></div>`;
+    <div><label>${t('date')}</label><input type="date" id="p-date" value="${esc(ed.date || '')}"></div>
+    <div><label>${t('room')}</label><select id="p-room"><option value="">${t('choose')}</option>${rooms.map(r => `<option value="${esc(r.id)}" ${r.id === ed.roomId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
+    <div><label>${t('employer')}</label><select id="p-emp"><option value="">${t('choose')}</option>${emps.map(e => `<option value="${esc(e.id)}" ${e.id === ed.employerId ? 'selected' : ''}>${esc(empLabel(e))}</option>`).join('')}</select></div>
+    <div><label>${t('start')}</label><input type="time" id="p-start" value="${esc(ed.start || '10:00')}"></div>
+    <div><label>${t('end')}</label><input type="time" id="p-end" value="${esc(ed.end || '12:00')}"></div>
+    <div><label>${t('dur')}</label><input type="number" min="5" step="5" id="p-dur" value="${esc(ed.dur || '20')}"></div>
+  </div><div class="row mt"><button class="btn" id="p-save">${ed.id ? t('update') : t('addToProgram')}</button>${ed.id ? `<button class="btn ghost" id="x-cancel">${t('back')}</button>` : ''}</div>
+  <div class="muted small mt">${t('programHint')}</div></div>`;
 
   const g = groupByDate(A.program);
-  h += `<div class="card"><div class="row"><h2 style="margin:0">Görüşme programı</h2><button class="btn ghost sm right noprint" onclick="window.print()">Yazdır</button></div>`;
-  if (!A.program.length) h += `<div class="empty">Program boş.</div>`;
+  h += `<div class="card"><div class="row"><h2 style="margin:0">${t('schedule')}</h2><button class="btn ghost sm right noprint" onclick="window.print()">${t('print')}</button></div>`;
+  if (!A.program.length) h += `<div class="empty">${t('scheduleEmpty')}</div>`;
   for (const d in g) {
-    h += `<div class="day">${esc(fmtDate(d))}</div><table><tr><th>Oda</th><th>İşveren</th><th>Saat</th><th>Doluluk</th><th class="noprint"></th></tr>`;
-    g[d].slice().sort((a, b) => (byId(A.rooms, a.roomId).name || '').localeCompare(byId(A.rooms, b.roomId).name || '', 'tr') || a.start.localeCompare(b.start)).forEach(p => {
+    h += `<div class="day">${esc(fmtDate(d))}</div><div style="overflow-x:auto"><table><tr><th>${t('room')}</th><th>${t('employer')}</th><th>${t('thTime')}</th><th>${t('thFill')}</th><th class="noprint"></th></tr>`;
+    g[d].slice().sort((a, b) => cmp(byId(A.rooms, a.roomId).name, byId(A.rooms, b.roomId).name) || a.start.localeCompare(b.start)).forEach(p => {
       const n = A.bookings.filter(b => b.pid === p.id).length, total = slotsOf(p).length;
-      h += `<tr><td><b>${esc(byId(A.rooms, p.roomId).name)}</b></td><td>${esc(empLabel(byId(A.employers, p.employerId)))}</td><td>${esc(p.start)}–${esc(p.end)} <span class="muted small">(${esc(p.dur)} dk)</span></td>
-        <td>${n} / ${total}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="program:${esc(p.id)}">Düzenle</button> <button class="btn danger sm" data-delprog="${esc(p.id)}">Sil</button></td></tr>`;
+      h += `<tr><td><b>${esc(byId(A.rooms, p.roomId).name)}</b></td><td>${esc(empLabel(byId(A.employers, p.employerId)))}</td><td>${esc(p.start)}–${esc(p.end)} <span class="muted small">(${esc(p.dur)} ${t('min')})</span></td>
+        <td>${n} / ${total}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="program:${esc(p.id)}">${t('edit')}</button> <button class="btn danger sm" data-delprog="${esc(p.id)}">${t('del')}</button></td></tr>`;
     });
-    h += `</table>`;
+    h += `</table></div>`;
   }
   return h + `</div>`;
 }
 
 function admRooms() {
   const ed = editing && editing.t === 'rooms' ? byId(A.rooms, editing.id) : {};
-  let h = `<div class="card"><h2>${ed.id ? 'Odayı düzenle' : 'Oda ekle'}</h2><div class="grid">
-    <div><label>Oda adı</label><input id="r-name" value="${esc(ed.name || '')}" placeholder="Örn. A-101"></div>
-    <div><label>Not (kat, bina…)</label><input id="r-note" value="${esc(ed.note || '')}"></div></div>
-    <div class="row mt"><button class="btn" id="r-save">${ed.id ? 'Güncelle' : 'Ekle'}</button>${ed.id ? '<button class="btn ghost" id="x-cancel">Vazgeç</button>' : ''}</div></div>`;
-  h += `<div class="card"><h2>Odalar (${A.rooms.length})</h2>`;
-  if (!A.rooms.length) return h + `<div class="empty">Henüz oda yok.</div></div>`;
-  h += `<table><tr><th>Oda</th><th>Not</th><th>Atanan işveren sayısı</th><th></th></tr>`;
-  A.rooms.slice().sort((a, b) => a.name.localeCompare(b.name, 'tr')).forEach(r => {
+  let h = `<div class="card"><h2>${ed.id ? t('editRoom') : t('addRoom')}</h2><div class="grid">
+    <div><label>${t('roomName')}</label><input id="r-name" value="${esc(ed.name || '')}" placeholder="${esc(t('roomPh'))}"></div>
+    <div><label>${t('note')}</label><input id="r-note" value="${esc(ed.note || '')}"></div></div>
+    <div class="row mt"><button class="btn" id="r-save">${ed.id ? t('update') : t('add')}</button>${ed.id ? `<button class="btn ghost" id="x-cancel">${t('back')}</button>` : ''}</div></div>`;
+  h += `<div class="card"><h2>${t('rooms', { n: A.rooms.length })}</h2>`;
+  if (!A.rooms.length) return h + `<div class="empty">${t('noRooms')}</div></div>`;
+  h += `<div style="overflow-x:auto"><table><tr><th>${t('room')}</th><th>${t('note')}</th><th>${t('thAssigned')}</th><th></th></tr>`;
+  A.rooms.slice().sort((a, b) => cmp(a.name, b.name)).forEach(r => {
     h += `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.note)}</td><td>${A.program.filter(p => p.roomId === r.id).length}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="rooms:${esc(r.id)}">Düzenle</button> <button class="btn danger sm" data-delroom="${esc(r.id)}">Sil</button></td></tr>`;
+      <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="rooms:${esc(r.id)}">${t('edit')}</button> <button class="btn danger sm" data-delroom="${esc(r.id)}">${t('del')}</button></td></tr>`;
   });
-  return h + `</table></div>`;
+  return h + `</table></div></div>`;
 }
 
 function admEmployers() {
   const ed = editing && editing.t === 'employers' ? byId(A.employers, editing.id) : {};
-  let h = `<div class="card"><h2>${ed.id ? 'İşvereni düzenle' : 'İşveren ekle'}</h2><div class="grid">
-    <div><label>Firma adı</label><input id="m-company" value="${esc(ed.company || '')}"></div>
-    <div><label>Yetkili kişi</label><input id="m-name" value="${esc(ed.name || '')}"></div>
-    <div><label>Giriş kodu (boş bırakılırsa otomatik)</label><input id="m-code" value="${esc(ed.code || '')}"></div></div>
-    <div class="row mt"><button class="btn" id="m-save">${ed.id ? 'Güncelle' : 'Ekle'}</button>${ed.id ? '<button class="btn ghost" id="x-cancel">Vazgeç</button>' : ''}</div>
-    <div class="muted small mt">Giriş kodunu işverene iletin; işveren bu kodla kendi görüşme listesini görür.</div></div>`;
-  h += `<div class="card"><h2>İşverenler (${A.employers.length})</h2>`;
-  if (!A.employers.length) return h + `<div class="empty">Henüz işveren yok.</div></div>`;
-  h += `<table><tr><th>Firma</th><th>Yetkili</th><th>Giriş kodu</th><th>Program</th><th>Randevu</th><th></th></tr>`;
-  A.employers.slice().sort((a, b) => empLabel(a).localeCompare(empLabel(b), 'tr')).forEach(e => {
+  let h = `<div class="card"><h2>${ed.id ? t('editEmp') : t('addEmp')}</h2><div class="grid">
+    <div><label>${t('companyName')}</label><input id="m-company" value="${esc(ed.company || '')}"></div>
+    <div><label>${t('contact')}</label><input id="m-name" value="${esc(ed.name || '')}"></div>
+    <div><label>${t('codeAuto')}</label><input id="m-code" value="${esc(ed.code || '')}"></div></div>
+    <div class="row mt"><button class="btn" id="m-save">${ed.id ? t('update') : t('add')}</button>${ed.id ? `<button class="btn ghost" id="x-cancel">${t('back')}</button>` : ''}</div>
+    <div class="muted small mt">${t('empHint')}</div></div>`;
+  h += `<div class="card"><h2>${t('employers', { n: A.employers.length })}</h2>`;
+  if (!A.employers.length) return h + `<div class="empty">${t('noEmps')}</div></div>`;
+  h += `<div style="overflow-x:auto"><table><tr><th>${t('thCompany')}</th><th>${t('thContact')}</th><th>${t('thCode')}</th><th>${t('thProgram')}</th><th>${t('thBookings')}</th><th></th></tr>`;
+  A.employers.slice().sort((a, b) => cmp(empLabel(a), empLabel(b))).forEach(e => {
     const pids = A.program.filter(p => p.employerId === e.id).map(p => p.id);
-    h += `<tr><td><b>${esc(e.company)}</b></td><td>${esc(e.name)}</td><td><span class="code">${esc(e.code)}</span></td><td>${pids.length} gün/oda</td>
+    h += `<tr><td><b>${esc(e.company)}</b></td><td>${esc(e.name)}</td><td><span class="code">${esc(e.code)}</span></td><td>${t('daysRooms', { n: pids.length })}</td>
       <td>${A.bookings.filter(b => pids.includes(b.pid)).length}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="employers:${esc(e.id)}">Düzenle</button> <button class="btn danger sm" data-delemp="${esc(e.id)}">Sil</button></td></tr>`;
+      <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="employers:${esc(e.id)}">${t('edit')}</button> <button class="btn danger sm" data-delemp="${esc(e.id)}">${t('del')}</button></td></tr>`;
   });
-  return h + `</table></div>`;
+  return h + `</table></div></div>`;
 }
 
 function bookingRows() {
@@ -589,52 +791,50 @@ function bookingRows() {
 }
 function admBookings() {
   const rows = bookingRows();
-  let h = `<div class="card"><div class="row"><h2 style="margin:0">Tüm randevular (${rows.length})</h2>
-    <div class="right row noprint"><button class="btn ghost sm" id="b-csv">Excel (CSV) indir</button><button class="btn ghost sm" onclick="window.print()">Yazdır</button></div></div>`;
-  if (!rows.length) return h + `<div class="empty">Henüz randevu yok.</div></div>`;
-  h += `<div style="overflow-x:auto" class="mt"><table><tr><th>Tarih</th><th>Saat</th><th>Oda</th><th>İşveren</th><th>Öğrenci</th><th>No</th><th>Bölüm</th><th>E-posta</th><th class="noprint"></th></tr>`;
+  let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('allBookings', { n: rows.length })}</h2>
+    <div class="right row noprint"><button class="btn ghost sm" id="b-csv">${t('csv')}</button><button class="btn ghost sm" onclick="window.print()">${t('print')}</button></div></div>`;
+  if (!rows.length) return h + `<div class="empty">${t('noBookings')}</div></div>`;
+  h += `<div style="overflow-x:auto" class="mt"><table><tr><th>${t('thDate')}</th><th>${t('thTime')}</th><th>${t('thRoom')}</th><th>${t('thEmployer')}</th><th>${t('thStudent')}</th><th>${t('thNo')}</th><th>${t('thDept')}</th><th>${t('thEmail')}</th><th class="noprint"></th></tr>`;
   rows.forEach(({ b, p, e, r }) => {
     h += `<tr><td>${esc(p.date)}</td><td><b>${esc(b.slot)}</b></td><td>${esc(r.name)}</td><td>${esc(empLabel(e))}</td><td>${esc(b.name)}</td><td>${esc(b.no)}</td><td>${esc(b.dept)}</td><td>${esc(b.email)}</td>
-      <td class="noprint"><button class="btn danger sm" data-delbook="${esc(b.id)}">İptal</button></td></tr>`;
+      <td class="noprint"><button class="btn danger sm" data-delbook="${esc(b.id)}">${t('cancel')}</button></td></tr>`;
   });
   return h + `</table></div></div>`;
 }
 function admSettings() {
-  return `<div class="card" style="max-width:520px"><h2>Ayarlar</h2>
-    <label>Site başlığı</label><input id="st-title" value="${esc(A.title)}">
-    <div class="mt"><label>Yeni yönetici şifresi (değiştirmeyecekseniz boş bırakın)</label><input id="st-pass" type="password"></div>
-    <div class="row mt"><button class="btn" id="st-save">Kaydet</button></div></div>`;
+  return `<div class="card" style="max-width:520px"><h2>${t('settings')}</h2>
+    <label>${t('siteTitle')}</label><input id="st-title" value="${esc(A.title)}">
+    <div class="mt"><label>${t('newPass')}</label><input id="st-pass" type="password"></div>
+    <div class="row mt"><button class="btn" id="st-save">${t('save')}</button></div></div>`;
 }
 
 function bindAdmin() {
   const v = id => (document.getElementById(id) || {}).value || '';
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
   on('x-cancel', () => { editing = null; drawAdmin(); });
-  on('p-cancel', () => { editing = null; drawAdmin(); });
-  on('p-save', () => adm('adminSaveProgram', { item: { id: editing && editing.t === 'program' ? editing.id : '', date: v('p-date'), roomId: v('p-room'), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), dur: v('p-dur') } }).then(r => r.ok && toast('Program kaydedildi.')));
-  on('r-save', () => adm('adminSaveRoom', { item: { id: editing && editing.t === 'rooms' ? editing.id : '', name: v('r-name'), note: v('r-note') } }).then(r => r.ok && toast('Oda kaydedildi.')));
-  on('m-save', () => adm('adminSaveEmployer', { item: { id: editing && editing.t === 'employers' ? editing.id : '', company: v('m-company'), name: v('m-name'), code: v('m-code') } }).then(r => r.ok && toast('İşveren kaydedildi.')));
-  on('st-save', async () => { const np = v('st-pass'); const r = await adm('adminSettings', { title: v('st-title'), newPassword: np }); if (r.ok && np) { adminPass = np; try { sessionStorage.setItem('igg_admin', np); } catch (e) {} } if (r.ok) toast('Ayarlar kaydedildi.'); });
+  on('p-save', () => adm('adminSaveProgram', { item: { id: editing && editing.t === 'program' ? editing.id : '', date: v('p-date'), roomId: v('p-room'), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), dur: v('p-dur') } }).then(r => r.ok && toast(t('savedProgram'))));
+  on('r-save', () => adm('adminSaveRoom', { item: { id: editing && editing.t === 'rooms' ? editing.id : '', name: v('r-name'), note: v('r-note') } }).then(r => r.ok && toast(t('savedRoom'))));
+  on('m-save', () => adm('adminSaveEmployer', { item: { id: editing && editing.t === 'employers' ? editing.id : '', company: v('m-company'), name: v('m-name'), code: v('m-code') } }).then(r => r.ok && toast(t('savedEmp'))));
+  on('st-save', async () => { const np = v('st-pass'); const r = await adm('adminSettings', { title: v('st-title'), newPassword: np }); if (r.ok && np) { adminPass = np; try { sessionStorage.setItem('igg_admin', np); } catch (e) {} } if (r.ok) toast(t('savedSettings')); });
   on('b-csv', exportCsv);
-  $app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.edit.split(':'); editing = { t, id }; drawAdmin(); window.scrollTo(0, 0); });
-  $app.querySelectorAll('[data-delroom]').forEach(b => b.onclick = async () => { if (await confirmBox('Odayı sil', 'Bu oda silinsin mi?', 'Sil')) adm('adminDeleteRoom', { id: b.dataset.delroom }); });
-  $app.querySelectorAll('[data-delemp]').forEach(b => b.onclick = async () => { if (await confirmBox('İşvereni sil', 'Bu işveren silinsin mi?', 'Sil')) adm('adminDeleteEmployer', { id: b.dataset.delemp }); });
-  $app.querySelectorAll('[data-delbook]').forEach(b => b.onclick = async () => { if (await confirmBox('Randevuyu iptal et', 'Bu öğrencinin randevusu silinsin mi?', 'İptal et')) adm('cancel', { id: b.dataset.delbook }).then(r => r.ok && toast('Randevu iptal edildi.')); });
+  $app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [tt, id] = b.dataset.edit.split(':'); editing = { t: tt, id }; drawAdmin(); window.scrollTo(0, 0); });
+  $app.querySelectorAll('[data-delroom]').forEach(b => b.onclick = async () => { if (await confirmBox(t('delRoomT'), esc(t('delRoomQ')), t('del'))) adm('adminDeleteRoom', { id: b.dataset.delroom }); });
+  $app.querySelectorAll('[data-delemp]').forEach(b => b.onclick = async () => { if (await confirmBox(t('delEmpT'), esc(t('delEmpQ')), t('del'))) adm('adminDeleteEmployer', { id: b.dataset.delemp }); });
+  $app.querySelectorAll('[data-delbook]').forEach(b => b.onclick = async () => { if (await confirmBox(t('cancelTitle'), esc(t('delBookQ')), t('cancelOk'))) adm('cancel', { id: b.dataset.delbook }).then(r => r.ok && toast(t('cancelled'))); });
   $app.querySelectorAll('[data-delprog]').forEach(b => b.onclick = async () => {
     const id = b.dataset.delprog;
-    if (!await confirmBox('Programı sil', 'Bu atama programdan kaldırılsın mı?', 'Sil')) return;
+    if (!await confirmBox(t('delProgT'), esc(t('delProgQ')), t('del'))) return;
     const r = await adm('adminDeleteProgram', { id });
     if (!r.ok && r.error === 'HAS_BOOKINGS') {
       const n = A.bookings.filter(x => x.pid === id).length;
-      if (await confirmBox('Randevular da silinecek', `Bu görüşmeye ait <b>${n}</b> öğrenci randevusu var. Program ile birlikte bu randevular da silinecek.`, 'Yine de sil')) adm('adminDeleteProgram', { id, force: true });
+      if (await confirmBox(t('hasBookT'), t('hasBookQ', { n }), t('delAnyway'))) adm('adminDeleteProgram', { id, force: true });
     }
   });
 }
 
 function exportCsv() {
-  const head = ['Tarih', 'Saat', 'Oda', 'Firma', 'Yetkili', 'Öğrenci', 'Öğrenci No', 'Bölüm', 'E-posta', 'Kayıt zamanı'];
   const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
-  const lines = [head.map(q).join(';')].concat(bookingRows().map(({ b, p, e, r }) => [p.date, b.slot, r.name, e.company, e.name, b.name, b.no, b.dept, b.email, b.createdAt].map(q).join(';')));
+  const lines = [t('csvHead').map(q).join(';')].concat(bookingRows().map(({ b, p, e, r }) => [p.date, b.slot, r.name, e.company, e.name, b.name, b.no, b.dept, b.email, b.createdAt].map(q).join(';')));
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'randevular.csv'; a.click();
 }
