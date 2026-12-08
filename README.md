@@ -6,13 +6,14 @@
 
 | Rol | Ne yapar | Giriş |
 |---|---|---|
-| **Yönetici** | Odaları ve işverenleri ekler; hangi işverenin hangi gün, hangi odada, hangi saatler arasında görüşme yapacağını girer; tüm randevuları görür, iptal eder, Excel'e (CSV) indirir. | Yönetici şifresi (ilk şifre: `admin123`, **Ayarlar** sekmesinden değiştirin) |
-| **Öğrenci** | Ad, numara, bölüm girer; programdan boş bir saat seçip randevu alır; kendi randevularını görür ve iptal edebilir. | Giriş yok |
-| **İşveren** | Firmasını seçip kendisine verilen kodla girer; gün gün, saat saat görüşmeye gelecek öğrencilerin listesini görür ve yazdırır. | Yöneticinin verdiği 6 haneli kod |
+| **Yönetici** | Odaları ve işverenleri ekler; hangi işverenin hangi gün, hangi odada, hangi saatler arasında görüşme yapacağını ve isterse kontenjanını girer; tüm randevuları görür, iptal eder, Excel'e (CSV) indirir. | Yönetici şifresi (ilk şifre: `admin123`, **Ayarlar** sekmesinden değiştirin) |
+| **Öğrenci** | Ad, numara, bölüm girer; bir işveren seçip **sıra numarası** alır; kendi randevularını görür ve iptal edebilir. | Giriş yok |
+| **İşveren** | Firmasını seçip kendisine verilen kodla girer; gün gün, sıra numarasına göre görüşmeye gelecek öğrencilerin listesini görür ve yazdırır. | Yöneticinin verdiği 6 haneli kod |
 
 - Bir odaya aynı gün birden fazla işveren atanabilir.
-- Görüşme süresi (ör. 20 dk) her atama için ayrı belirlenir; saat dilimleri otomatik oluşur, her dilime bir öğrenci girer.
-- Bir öğrenci aynı işverenden ikinci randevu alamaz ve aynı gün çakışan iki randevu alamaz.
+- Öğrenciler kayıt sırasına göre sıra numarası alır (1, 2, 3…). İptal edilen numara boş kalır, diğerlerinin numarası değişmez.
+- Kontenjan boş bırakılırsa sınırsız kayıt alınır.
+- Bir öğrenci aynı işverenden ikinci sıra numarası alamaz.
 
 - Site Türkçe, İngilizce ve Rusça kullanılabilir (sağ üstteki **TR / EN / RU**). Seçilen dil tarayıcıda hatırlanır; ilk açılışta tarayıcının dili esas alınır.
 
@@ -48,7 +49,7 @@ Bu aşamada site **demo modunda** çalışır: veriler yalnızca açılan taray�
    tırnakların arasına kopyaladığınız adresi yapıştırın → **Commit changes**.
 7. Birkaç dakika sonra siteyi yenileyin; sarı "Demo modu" uyarısı kaybolduysa bağlantı tamamdır.
 
-> `Code.gs` dosyasını sonradan değiştirirseniz: **Dağıt → Dağıtımları yönet → (kalem) → Sürüm: Yeni sürüm → Dağıt**. Adres değişmez.
+> `Code.gs` dosyası GitHub'da güncellendiğinde Apps Script'teki kodu yenisiyle değiştirip kaydedin, sonra: **Dağıt → Dağıtımları yönet → (kalem) → Sürüm: Yeni sürüm → Dağıt**. Adres değişmez.
 
 ## Notlar
 

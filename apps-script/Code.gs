@@ -60,10 +60,11 @@ function loadDb_() {
   Object.keys(TABLES).forEach(function (key) {
     var cols = TABLES[key];
     var sh = sheet_(key);
-    var last = sh.getLastRow();
-    var rows = last > 1 ? sh.getRange(2, 1, last - 1, cols.length).getValues() : [];
+    var last = sh.getLastRow(), width = Math.max(sh.getLastColumn(), 1);
+    var head = sh.getRange(1, 1, 1, width).getValues()[0].map(function (h) { return String(h).trim(); });
+    var rows = last > 1 ? sh.getRange(2, 1, last - 1, width).getValues() : [];
     db[key] = rows.filter(function (r) { return r.join('') !== ''; }).map(function (r) {
-      var o = {}; cols.forEach(function (c, i) { o[c] = cell_(r[i]); }); return o;
+      var o = {}; cols.forEach(function (c) { var i = head.indexOf(c); o[c] = i >= 0 ? cell_(r[i]) : ''; }); return o;
     });
   });
   return db;
@@ -73,8 +74,10 @@ function saveDb_(db) {
   Object.keys(TABLES).forEach(function (key) {
     var cols = TABLES[key];
     var sh = sheet_(key);
-    var last = sh.getLastRow();
-    if (last > 1) sh.getRange(2, 1, last - 1, cols.length).clearContent();
+    var last = sh.getLastRow(), width = Math.max(sh.getLastColumn(), cols.length);
+    if (last > 1) sh.getRange(2, 1, last - 1, width).clearContent();
+    sh.getRange(1, 1, 1, width).clearContent();
+    sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
     if (db[key].length) {
       var values = db[key].map(function (o) { return cols.map(function (c) { return o[c] === undefined ? '' : String(o[c]); }); });
       var rng = sh.getRange(2, 1, values.length, cols.length);
@@ -96,7 +99,7 @@ function kurulum() {
 var TABLES = {
   rooms:     ['id', 'name', 'note'],
   employers: ['id', 'name', 'company', 'code'],
-  program:   ['id', 'date', 'roomId', 'employerId', 'start', 'end', 'dur'],
+  program:   ['id', 'date', 'roomId', 'employerId', 'start', 'end', 'cap'],
   bookings:  ['id', 'pid', 'slot', 'name', 'no', 'email', 'dept', 'createdAt'],
   settings:  ['key', 'value']
 };
@@ -106,12 +109,8 @@ function s(v) { return v === undefined || v === null ? '' : String(v).trim(); }
 function toMin(t) { var p = s(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
 function toHHMM(m) { var h = Math.floor(m / 60), mm = m % 60; return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm; }
 
-function slotsOf(p) {
-  var a = toMin(p.start), b = toMin(p.end), d = +p.dur || 20, out = [];
-  if (!(b > a) || d <= 0) return out;
-  for (var t = a; t + d <= b; t += d) out.push(toHHMM(t));
-  return out;
-}
+function capOf(p) { var n = parseInt(p.cap, 10); return n > 0 ? n : 0; } /* 0 = sınırsız */
+function queueOf(db, pid) { return db.bookings.filter(function (b) { return b.pid === pid; }); }
 
 function setting(db, key, def) {
   for (var i = 0; i < db.settings.length; i++) if (db.settings[i].key === key) return s(db.settings[i].value);
@@ -148,21 +147,20 @@ function handle(db, req) {
   if (a === 'public') return { ok: true, data: publicView(db) };
 
   if (a === 'book') {
-    var name = s(req.name), no = s(req.no), pid = s(req.pid), slot = s(req.slot);
+    var name = s(req.name), no = s(req.no), pid = s(req.pid);
     if (!name || !no) return err('Ad soyad ve öğrenci numarası zorunludur.');
     var p = findBy(db.program, pid);
     if (!p) return err('Görüşme bulunamadı.');
-    if (slotsOf(p).indexOf(slot) < 0) return err('Geçersiz saat.');
+    var q = queueOf(db, pid);
     for (var i = 0; i < db.bookings.length; i++) {
       var b = db.bookings[i];
-      if (b.pid === pid && b.slot === slot) return err('Bu saat az önce başka bir öğrenci tarafından alındı. Lütfen başka bir saat seçin.');
-      if (b.no === no) {
-        var bp = findBy(db.program, b.pid);
-        if (b.pid === pid || (bp && bp.employerId === p.employerId)) return err('Bu işverenle zaten bir görüşmeniz var.');
-        if (bp && bp.date === p.date && toMin(b.slot) < toMin(slot) + (+p.dur || 20) && toMin(slot) < toMin(b.slot) + (+bp.dur || 20)) return err('Bu saat, aynı gün aldığınız başka bir görüşmeyle çakışıyor (' + b.slot + ').');
-      }
+      if (b.no !== no) continue;
+      var bp = findBy(db.program, b.pid);
+      if (b.pid === pid || (bp && bp.employerId === p.employerId)) return err('Bu işverenle zaten bir görüşmeniz var.');
     }
-    var nb = { id: uid(), pid: pid, slot: slot, name: name, no: no, email: s(req.email), dept: s(req.dept), createdAt: new Date().toISOString() };
+    if (capOf(p) && q.length >= capOf(p)) return err('Bu görüşmenin kontenjanı doldu.');
+    var last = 0; q.forEach(function (b) { var n = parseInt(b.slot, 10); if (n > last) last = n; });
+    var nb = { id: uid(), pid: pid, slot: String(last + 1), name: name, no: no, email: '', dept: s(req.dept), createdAt: new Date().toISOString() };
     db.bookings.push(nb);
     return { ok: true, data: nb, changed: true };
   }
@@ -223,17 +221,17 @@ function handle(db, req) {
   }
   if (a === 'adminSaveProgram') {
     var it = req.item;
-    var row = { id: s(it.id), date: s(it.date), roomId: s(it.roomId), employerId: s(it.employerId), start: s(it.start), end: s(it.end), dur: s(it.dur) || '20' };
+    var row = { id: s(it.id), date: s(it.date), roomId: s(it.roomId), employerId: s(it.employerId), start: s(it.start), end: s(it.end), cap: s(it.cap) };
     if (!row.date || !row.roomId || !row.employerId || !row.start || !row.end) return err('Tüm alanları doldurun.');
     if (!findBy(db.rooms, row.roomId) || !findBy(db.employers, row.employerId)) return err('Oda veya işveren bulunamadı.');
-    if (!slotsOf(row).length) return err('Saat aralığı ve görüşme süresi geçerli değil.');
+    if (!(toMin(row.end) > toMin(row.start))) return err('Bitiş saati başlangıçtan sonra olmalı.');
+    if (row.cap && !(parseInt(row.cap, 10) > 0)) return err('Kontenjan pozitif bir sayı olmalı (sınırsız için boş bırakın).');
     for (var j = 0; j < db.program.length; j++) {
-      var q = db.program[j];
-      if (q.id !== row.id && q.employerId === row.employerId && q.date === row.date &&
-          toMin(q.start) < toMin(row.end) && toMin(row.start) < toMin(q.end)) return err('Bu işveren o gün bu saatlerde başka bir odada.');
+      var q2 = db.program[j];
+      if (q2.id !== row.id && q2.employerId === row.employerId && q2.date === row.date &&
+          toMin(q2.start) < toMin(row.end) && toMin(row.start) < toMin(q2.end)) return err('Bu işveren o gün bu saatlerde başka bir odada.');
     }
     upsert(db.program, row);
-    // Yeni saat dilimlerine uymayan randevular silinmez; yönetici randevular sekmesinde görür.
     return { ok: true, changed: true };
   }
   if (a === 'adminDeleteProgram') {
