@@ -854,7 +854,7 @@ function drawEmployer() {
 }
 
 /* ================= YÖNETİCİ ================= */
-let adminTab = 'program', editing = null;
+let adminTab = 'program', editing = null;  /* sekmeler: program, employers, bookings, settings */
 
 function drawAdmin() {
   if (!isAdminUser()) {
@@ -865,7 +865,7 @@ function drawAdmin() {
   const tabs = [['program', 'tabProgram'], ['employers', 'tabEmployers'], ['bookings', 'tabBookings'], ['settings', 'tabSettings']];
   let html = `<div class="tabs noprint">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'on' : ''}" data-tab="${k}">${t(l)}${k === 'bookings' ? ' (' + A.bookings.length + ')' : ''}</button>`).join('')}
     <button class="right" id="a-out">${t('logout')}</button></div>`;
-  html += ({ program: admProgram, rooms: admRooms, employers: admEmployers, bookings: admBookings, settings: admSettings })[adminTab]();
+  html += ({ program: admProgram, employers: admEmployers, bookings: admBookings, settings: admSettings })[adminTab]();
   $app.innerHTML = html;
   $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { adminTab = b.dataset.tab; editing = null; drawAdmin(); });
   document.getElementById('a-out').onclick = logout;
@@ -901,25 +901,6 @@ function admProgram() {
     h += `</table></div>`;
   }
   return h + `</div>`;
-}
-
-function admRooms() {
-  const ed = editing && editing.t === 'rooms' ? byId(P.rooms, editing.id) : {};
-  let h = `<div class="card"><h2>${ed.id ? t('editRoom') : t('addRoom')}</h2><div class="grid">
-    <div><label>${t('roomName')}</label><input id="r-name" value="${esc(ed.name || '')}" placeholder="${esc(t('roomPh'))}"></div>
-    <div><label>${t('note')}</label><input id="r-note" value="${esc(ed.note || '')}"></div></div>
-    <div class="row mt"><button class="btn" id="r-save">${ed.id ? t('update') : t('add')}</button>${ed.id ? `<button class="btn ghost" id="x-cancel">${t('back')}</button>` : ''}</div></div>`;
-  h += `<div class="card noprint"><h2>${t('bulkRooms')}</h2><div class="muted small" style="margin-bottom:8px">${t('bulkHint')}</div>
-    <textarea id="r-bulk" rows="5" style="width:100%;padding:9px 10px;border:1px solid #cfd4dc;border-radius:8px;font:inherit"></textarea>
-    <div class="row mt"><button class="btn ghost" id="r-bulk-go">${t('bulkAdd')}</button></div></div>`;
-  h += `<div class="card"><h2>${t('rooms', { n: P.rooms.length })}</h2>`;
-  if (!P.rooms.length) return h + `<div class="empty">${t('noRooms')}</div></div>`;
-  h += `<div style="overflow-x:auto"><table><tr><th>${t('room')}</th><th>${t('note')}</th><th>${t('thAssigned')}</th><th></th></tr>`;
-  P.rooms.slice().sort((a, b) => cmp(a.name, b.name)).forEach(r => {
-    h += `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.note)}</td><td>${P.program.filter(p => p.roomId === r.id).length}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="rooms:${esc(r.id)}">${t('edit')}</button> <button class="btn danger sm" data-delroom="${esc(r.id)}">${t('del')}</button></td></tr>`;
-  });
-  return h + `</table></div></div>`;
 }
 
 function admEmployers() {
@@ -1032,28 +1013,11 @@ function bindAdmin() {
   const pr = document.getElementById('p-room');
   if (pr) pr.onchange = () => { document.getElementById('p-other-wrap').style.display = pr.value === OTHER ? '' : 'none'; if (pr.value === OTHER) document.getElementById('p-other').focus(); };
   on('p-save', () => act(() => saveProgram(edId('program'), { date: v('p-date'), roomId: v('p-room'), roomOther: v('p-other').trim(), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), cap: v('p-cap') }), 'savedProgram'));
-  on('r-save', () => act(async () => {
-    if (!v('r-name').trim()) throw { code: 'errRoomName' };
-    await setDoc(catRef(), { rooms: { [edId('rooms') || newId()]: { name: v('r-name').trim(), note: v('r-note').trim() } } }, { merge: true });
-  }, 'savedRoom'));
-  on('r-bulk-go', () => {
-    const lines = v('r-bulk').split(/\r?\n/).map(l => l.split(/\t|;/)).map(p => ({ name: (p[0] || '').trim(), note: p.slice(1).join(' ').trim() }))
-      .filter(r => r.name && !/^(name|oda|oda adı|room)$/i.test(r.name));
-    const have = new Set(P.rooms.map(r => r.name.toLowerCase()));
-    const add = lines.filter(r => !have.has(r.name.toLowerCase()) && (have.add(r.name.toLowerCase()), true));
-    if (!add.length) return toast(t('bulkNone'), true);
-    act(async () => { const rooms = {}; add.forEach(r => rooms[newId()] = r); await setDoc(catRef(), { rooms }, { merge: true }); toast(t('bulkDone', { n: add.length })); });
-  });
   on('m-save', () => act(() => saveEmployer(edId('employers'), { company: v('m-company').trim(), name: v('m-name').trim(), email: v('m-email'), code: v('m-code') }), 'savedEmp'));
   on('m-reset', async () => { try { await sendPasswordResetEmail(auth, (A.priv[edId('employers')] || {}).email); toast(t('resetSent')); } catch (e) { toast(errText(e), true); } });
   on('st-save', () => act(() => setDoc(catRef(), { title: v('st-title').trim() }, { merge: true }), 'savedSettings'));
   on('b-csv', exportCsv);
   $app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [tt, id] = b.dataset.edit.split(':'); editing = { t: tt, id }; drawAdmin(); window.scrollTo(0, 0); });
-  $app.querySelectorAll('[data-delroom]').forEach(b => b.onclick = async () => {
-    const id = b.dataset.delroom;
-    if (P.program.some(p => p.roomId === id)) return toast(t('errRoomInUse'), true);
-    if (await confirmBox(t('delRoomT'), esc(t('delRoomQ')), t('del'))) act(() => updateDoc(catRef(), { ['rooms.' + id]: deleteField() }));
-  });
   $app.querySelectorAll('[data-delemp]').forEach(b => b.onclick = async () => {
     const id = b.dataset.delemp;
     if (P.program.some(p => p.employerId === id)) return toast(t('errEmpInUse'), true);
