@@ -710,9 +710,9 @@ function drawStudent() {
     html += `</div>`;
   }
 
+  if (!me) { $app.innerHTML = html; return bindStudentAuth(); }  /* Program listesi yalnızca giriş yapınca görünür */
   html += `<div class="card" id="s-list"><h2>${t('s2')}</h2>`;
   if (chg) html += `<div class="demo row" style="align-items:center">${t('changeBanner', { emp: esc(empLabel(byId(P.employers, chg.employerId))) })}<button class="btn ghost sm right" id="s-chg-x">${t('back')}</button></div>`;
-  else if (!me) html += `<div class="muted small" style="margin-bottom:10px">${t('loginToBook')}</div>`;
   html += `<div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:220px"><input id="s-search" placeholder="${esc(t('search'))}" value="${esc(stuSearch)}"></div></div>
     <div class="chips"><button class="chip ${stuDate === 'all' ? 'on' : ''}" data-date="all">${t('allDays')}</button>
     ${dates.map(d => `<button class="chip ${stuDate === d ? 'on' : ''}" data-date="${esc(d)}">${esc(fmtDate(d))}</button>`).join('')}</div>`;
