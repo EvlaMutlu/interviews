@@ -135,7 +135,7 @@ const I18N = {
     noEmpProgram: 'Size atanmış bir görüşme programı henüz yok.', thStudent: 'Öğrenci', thNo: 'No', thDept: 'Bölüm', thEmail: 'E-posta', adminLogin: 'Yönetici girişi', password: 'Şifre',
     tabProgram: 'Program', tabRooms: 'Odalar', tabEmployers: 'İşverenler', tabBookings: 'Randevular', tabSettings: 'Ayarlar',
     editProgram: 'Programı düzenle', assign: 'İşvereni bir güne ve odaya ata',
-    needSetup: 'Önce <b>Odalar</b> ve <b>İşverenler</b> sekmelerinden kayıt ekleyin.',
+    needSetup: 'Önce <b>İşverenler</b> sekmesinden işveren ekleyin.',
     date: 'Tarih', room: 'Oda', employer: 'İşveren', start: 'Başlangıç', end: 'Bitiş', update: 'Güncelle', addToProgram: 'Programa ekle',
     programHint: 'Aynı odaya aynı gün birden fazla işveren atayabilirsiniz. Öğrenciler işvereni seçer ve kayıt sırasına göre sıra numarası alır.',
     schedule: 'Görüşme programı', scheduleEmpty: 'Program boş.', thFill: 'Doluluk', edit: 'Düzenle', del: 'Sil',
@@ -212,7 +212,10 @@ const I18N = {
     changeTitle: 'Randevuyu değiştir',
     changeQ: 'Eski randevunuz iptal edilecek ve burada yeni bir sıra numarası alacaksınız.',
     changed: 'Randevunuz değiştirildi. Yeni sıra numaranız: {n}',
-    loginToBook: 'Sıra almak, randevunuzu değiştirmek veya iptal etmek için giriş yapın ya da kayıt olun.'
+    loginToBook: 'Sıra almak, randevunuzu değiştirmek veya iptal etmek için giriş yapın ya da kayıt olun.',
+    other: 'Diğer',
+    otherPlace: 'Yer (Diğer seçildiyse)',
+    errOther: '"Diğer" seçildiğinde görüşme yerini yazın.'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -232,7 +235,7 @@ const I18N = {
     noEmpProgram: 'No interview schedule has been assigned to you yet.', thStudent: 'Student', thNo: 'ID', thDept: 'Department', thEmail: 'Email', adminLogin: 'Admin login', password: 'Password',
     tabProgram: 'Schedule', tabRooms: 'Rooms', tabEmployers: 'Employers', tabBookings: 'Appointments', tabSettings: 'Settings',
     editProgram: 'Edit schedule entry', assign: 'Assign an employer to a day and room',
-    needSetup: 'First add entries in the <b>Rooms</b> and <b>Employers</b> tabs.',
+    needSetup: 'First add employers in the <b>Employers</b> tab.',
     date: 'Date', room: 'Room', employer: 'Employer', start: 'Start', end: 'End', update: 'Update', addToProgram: 'Add to schedule',
     programHint: 'You can assign several employers to the same room on the same day. Students choose an employer and get a queue number in order of registration.',
     schedule: 'Interview schedule', scheduleEmpty: 'The schedule is empty.', thFill: 'Booked', edit: 'Edit', del: 'Delete',
@@ -309,7 +312,10 @@ const I18N = {
     changeTitle: 'Change appointment',
     changeQ: 'Your old appointment will be cancelled and you will get a new queue number here.',
     changed: 'Appointment changed. Your new queue number is {n}.',
-    loginToBook: 'Log in or sign up to get a queue number, change or cancel your appointments.'
+    loginToBook: 'Log in or sign up to get a queue number, change or cancel your appointments.',
+    other: 'Other',
+    otherPlace: 'Location (if Other)',
+    errOther: 'When "Other" is selected, enter the interview location.'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -329,7 +335,7 @@ const I18N = {
     noEmpProgram: 'Вам пока не назначено расписание собеседований.', thStudent: 'Студент', thNo: 'Номер', thDept: 'Специальность', thEmail: 'Эл. почта', adminLogin: 'Вход для администратора', password: 'Пароль',
     tabProgram: 'Расписание', tabRooms: 'Комнаты', tabEmployers: 'Работодатели', tabBookings: 'Записи', tabSettings: 'Настройки',
     editProgram: 'Изменить запись расписания', assign: 'Назначить работодателя на день и комнату',
-    needSetup: 'Сначала добавьте данные во вкладках <b>Комнаты</b> и <b>Работодатели</b>.',
+    needSetup: 'Сначала добавьте работодателей во вкладке <b>Работодатели</b>.',
     date: 'Дата', room: 'Комната', employer: 'Работодатель', start: 'Начало', end: 'Конец', update: 'Сохранить изменения', addToProgram: 'Добавить в расписание',
     programHint: 'В одну комнату в один день можно назначить нескольких работодателей. Студенты выбирают работодателя и получают номер в очереди в порядке записи.',
     schedule: 'Расписание собеседований', scheduleEmpty: 'Расписание пусто.', thFill: 'Занято', edit: 'Изменить', del: 'Удалить',
@@ -406,7 +412,10 @@ const I18N = {
     changeTitle: 'Изменение записи',
     changeQ: 'Старая запись будет отменена, и здесь вы получите новый номер в очереди.',
     changed: 'Запись изменена. Ваш новый номер в очереди: {n}.',
-    loginToBook: 'Чтобы встать в очередь, изменить или отменить запись, войдите или зарегистрируйтесь.'
+    loginToBook: 'Чтобы встать в очередь, изменить или отменить запись, войдите или зарегистрируйтесь.',
+    other: 'Другое',
+    otherPlace: 'Место (если «Другое»)',
+    errOther: 'Если выбрано «Другое», укажите место собеседования.'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -469,6 +478,7 @@ function preserve(fn) {
   const vals = {}; $app.querySelectorAll('input[id],select[id]').forEach(el => vals[el.id] = el.value);
   fn();
   $app.querySelectorAll('input[id],select[id]').forEach(el => { if (vals[el.id] !== undefined && el.type !== 'password') el.value = vals[el.id]; });
+  const pr = document.getElementById('p-room'), pw = document.getElementById('p-other-wrap'); if (pr && pw) pw.style.display = pr.value === OTHER ? '' : 'none';
   if (id) { const n = document.getElementById(id); if (n) { n.focus(); try { if (pos != null) n.setSelectionRange(pos, pos); } catch (e) {} } }
 }
 
@@ -488,6 +498,15 @@ const P = { title: '', rooms: [], employers: [], program: [], ready: 0 };
 const list = snap => snap.docs.map(d => ({ id: d.id, ...d.data() }));
 const mapList = m => Object.keys(m || {}).map(id => ({ id, ...m[id] }));
 const catRef = () => doc(db, 'public', 'catalog');
+/* Sabit oda listesi: katalogda hiç oda yoksa yönetici girişinde bir kez eklenir */
+const DEFAULT_ROOMS = [
+  ['B2-53', '2 Masa (Oda İsimliği: Reyhan Öziyci & Evla Mutlu)'], ['B2-52', '1 Masa (Oda İsimliği: Caner Ünal)'],
+  ['B2-51', '2 Masa (Oda İsimliği: Çağla McKenzie & Demet Ceylan)'], ['B2-56', '2 Masa (Oda İsimliği: Sezer Karasakal)'],
+  ['B2-57', '1 Masa (Oda İsimliği: Oğuz Doğan)'], ['B2-58', '1 Masa (Oda İsimliği: Gözdegül Başer)'], ['B2-50', '4 Masa'],
+  ['B2-49', '2 Masa (Aslıhan dursun & Dinç Saraç)'], ['B2-47', 'Masa 4 (Toplantı Odası)'], ['B2-15', '4 Masa (Toplantı Odası - Dekanlık)']];
+/* "Diğer" seçilen görüşmelerde yer adı programın içinde tutulur */
+const OTHER = 'other';
+const roomOf = p => p && p.roomId === OTHER ? { id: OTHER, name: p.roomOther || t('other'), note: '' } : byId(P.rooms, p && p.roomId);
 function startPublic() {
   const done = k => { P.ready |= k; liveRedraw(); };
   /* Başlık, odalar ve işverenler tek belgede: her açılışta 1 okuma */
@@ -511,6 +530,14 @@ async function migrateCatalog() {
   try {
     const cs = await getDoc(catRef());
     const d = cs.data() || {};
+    if (!Object.keys(d.rooms || {}).length) {
+      const old = await getDocs(collection(db, 'rooms')).catch(() => null);
+      if (!old || old.empty) {
+        const rooms = {}; DEFAULT_ROOMS.forEach(([name, note]) => rooms[newId()] = { name, note });
+        await setDoc(catRef(), { rooms }, { merge: true });
+        d.rooms = rooms;
+      }
+    }
     if (Object.keys(d.rooms || {}).length || Object.keys(d.employers || {}).length) return;
     const [rs, es, ss] = await Promise.all([getDocs(collection(db, 'rooms')), getDocs(collection(db, 'employers')), getDoc(doc(db, 'settings', 'main'))]);
     if (rs.empty && es.empty) return;
@@ -675,7 +702,7 @@ function drawStudent() {
     else {
       html += `<div style="overflow-x:auto"><table><tr><th>${t('queueNo')}</th><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thEmployer')}</th><th>${t('thRoom')}</th><th></th></tr>`;
       myBookings.map(b => ({ b, p: byId(P.program, b.pid) })).sort((x, y) => ((x.p.date || '') + (x.p.start || '')).localeCompare((y.p.date || '') + (y.p.start || ''))).forEach(({ b, p }) => {
-        html += `<tr><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(fmtDate(p.date))}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(empLabel(byId(P.employers, b.employerId)))}</td><td>${esc(byId(P.rooms, p.roomId).name)}</td>
+        html += `<tr><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(fmtDate(p.date))}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(empLabel(byId(P.employers, b.employerId)))}</td><td>${esc(roomOf(p).name)}</td>
         <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-change="${esc(b.id)}">${t('change')}</button> <button class="btn danger sm" data-cancel="${esc(b.id)}">${t('cancel')}</button></td></tr>`;
       });
       html += `</table></div>`;
@@ -693,7 +720,7 @@ function drawStudent() {
   for (const d in groups) {
     html += `<div class="day">${esc(fmtDate(d))}</div><div class="slot-card">`;
     groups[d].forEach(p => {
-      const e = byId(P.employers, p.employerId), room = byId(P.rooms, p.roomId);
+      const e = byId(P.employers, p.employerId), room = roomOf(p);
       const n = countOf(p), cap = capOf(p), mine = mineBy[p.id];
       const isFull = cap && n >= cap;
       let action = '';
@@ -725,7 +752,7 @@ function drawStudent() {
     busy(0);
   });
   $app.querySelectorAll('.btn[data-pid]').forEach(b => b.onclick = async () => {
-    const p = byId(P.program, b.dataset.pid), e = byId(P.employers, p.employerId), room = byId(P.rooms, p.roomId);
+    const p = byId(P.program, b.dataset.pid), e = byId(P.employers, p.employerId), room = roomOf(p);
     const info = `<p><b>${esc(empLabel(e))}</b><br>${t('when', { date: esc(fmtDate(p.date)), time: esc(p.start + '–' + p.end) })}<br>${t('roomLbl')}: ${esc(room.name)}</p>`;
     if (chg) {
       if (!await confirmBox(t('changeTitle'), info + `<p class="muted small">${t('changeQ')}</p>`, t('change'))) return;
@@ -813,7 +840,7 @@ function drawEmployer() {
     <div class="mt"><span class="pill">${t('nBooked', { n: bookings.length })}</span></div></div>`;
   if (!program.length) html += `<div class="card empty">${t('noEmpProgram')}</div>`;
   sortProg(program).forEach(p => {
-    const room = byId(P.rooms, p.roomId);
+    const room = roomOf(p);
     const rows = bookings.filter(b => b.pid === p.id).sort((x, y) => (+x.queue || 0) - (+y.queue || 0));
     const cap = capOf(p);
     html += `<div class="card print-block"><h3>${esc(fmtDate(p.date))}</h3>
@@ -835,7 +862,7 @@ function drawAdmin() {
     if (user) $app.insertAdjacentHTML('afterbegin', `<div class="demo">${t('errNotAdmin')}</div>`);
     return bindLogin();
   }
-  const tabs = [['program', 'tabProgram'], ['rooms', 'tabRooms'], ['employers', 'tabEmployers'], ['bookings', 'tabBookings'], ['settings', 'tabSettings']];
+  const tabs = [['program', 'tabProgram'], ['employers', 'tabEmployers'], ['bookings', 'tabBookings'], ['settings', 'tabSettings']];
   let html = `<div class="tabs noprint">${tabs.map(([k, l]) => `<button class="${adminTab === k ? 'on' : ''}" data-tab="${k}">${t(l)}${k === 'bookings' ? ' (' + A.bookings.length + ')' : ''}</button>`).join('')}
     <button class="right" id="a-out">${t('logout')}</button></div>`;
   html += ({ program: admProgram, rooms: admRooms, employers: admEmployers, bookings: admBookings, settings: admSettings })[adminTab]();
@@ -849,10 +876,12 @@ function admProgram() {
   const ed = editing && editing.t === 'program' ? byId(P.program, editing.id) : {};
   const rooms = P.rooms.slice().sort((a, b) => cmp(a.name, b.name)), emps = P.employers.slice().sort((a, b) => cmp(empLabel(a), empLabel(b)));
   let h = `<div class="card noprint"><h2>${ed.id ? t('editProgram') : t('assign')}</h2>`;
-  if (!rooms.length || !emps.length) h += `<div class="demo">${t('needSetup')}</div>`;
+  if (!emps.length) h += `<div class="demo">${t('needSetup')}</div>`;
   h += `<div class="grid">
     <div><label>${t('date')}</label><input type="date" id="p-date" value="${esc(ed.date || '')}"></div>
-    <div><label>${t('room')}</label><select id="p-room"><option value="">${t('choose')}</option>${rooms.map(r => `<option value="${esc(r.id)}" ${r.id === ed.roomId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
+    <div><label>${t('room')}</label><select id="p-room"><option value="">${t('choose')}</option>${rooms.map(r => `<option value="${esc(r.id)}" ${r.id === ed.roomId ? 'selected' : ''}>${esc(r.name)}${r.note ? ' — ' + esc(r.note) : ''}</option>`).join('')}
+      <option value="${OTHER}" ${ed.roomId === OTHER ? 'selected' : ''}>${t('other')}</option></select></div>
+    <div id="p-other-wrap" style="${ed.roomId === OTHER ? '' : 'display:none'}"><label>${t('otherPlace')}</label><input id="p-other" value="${esc(ed.roomOther || '')}"></div>
     <div><label>${t('employer')}</label><select id="p-emp"><option value="">${t('choose')}</option>${emps.map(e => `<option value="${esc(e.id)}" ${e.id === ed.employerId ? 'selected' : ''}>${esc(empLabel(e))}</option>`).join('')}</select></div>
     <div><label>${t('start')}</label><input type="time" id="p-start" value="${esc(ed.start || '10:00')}"></div>
     <div><label>${t('end')}</label><input type="time" id="p-end" value="${esc(ed.end || '12:00')}"></div>
@@ -865,8 +894,8 @@ function admProgram() {
   if (!P.program.length) h += `<div class="empty">${t('scheduleEmpty')}</div>`;
   for (const d in g) {
     h += `<div class="day">${esc(fmtDate(d))}</div><div style="overflow-x:auto"><table><tr><th>${t('room')}</th><th>${t('employer')}</th><th>${t('hours')}</th><th>${t('thFill')}</th><th class="noprint"></th></tr>`;
-    g[d].slice().sort((a, b) => cmp(byId(P.rooms, a.roomId).name, byId(P.rooms, b.roomId).name) || a.start.localeCompare(b.start)).forEach(p => {
-      h += `<tr><td><b>${esc(byId(P.rooms, p.roomId).name)}</b></td><td>${esc(empLabel(byId(P.employers, p.employerId)))}</td><td>${esc(p.start)}–${esc(p.end)}</td>
+    g[d].slice().sort((a, b) => cmp(roomOf(a).name, roomOf(b).name) || a.start.localeCompare(b.start)).forEach(p => {
+      h += `<tr><td><b>${esc(roomOf(p).name)}</b></td><td>${esc(empLabel(byId(P.employers, p.employerId)))}</td><td>${esc(p.start)}–${esc(p.end)}</td>
         <td>${countOf(p)} / ${capOf(p) || '∞'}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="program:${esc(p.id)}">${t('edit')}</button> <button class="btn danger sm" data-delprog="${esc(p.id)}">${t('del')}</button></td></tr>`;
     });
     h += `</table></div>`;
@@ -917,7 +946,7 @@ function admEmployers() {
 }
 
 function bookingRows() {
-  return A.bookings.map(b => { const p = byId(P.program, b.pid); return { b, p, e: byId(P.employers, b.employerId), r: byId(P.rooms, p.roomId) }; })
+  return A.bookings.map(b => { const p = byId(P.program, b.pid); return { b, p, e: byId(P.employers, b.employerId), r: roomOf(p) }; })
     .sort((x, y) => ((x.p.date || '') + (x.p.start || '') + empLabel(x.e)).localeCompare((y.p.date || '') + (y.p.start || '') + empLabel(y.e)) || (+x.b.queue || 0) - (+y.b.queue || 0));
 }
 function admBookings() {
@@ -953,7 +982,8 @@ async function saveProgram(id, it) {
   if (clash) throw { code: 'errEmpBusy' };
   const cur = id ? byId(P.program, id) : null;
   if (cur && cur.employerId !== it.employerId && countOf(cur) > 0) throw { code: 'errPerm' };
-  const data = { date: it.date, roomId: it.roomId, employerId: it.employerId, start: it.start, end: it.end, cap: parseInt(it.cap, 10) || 0 };
+  if (it.roomId === OTHER && !it.roomOther) throw { code: 'errOther' };
+  const data = { date: it.date, roomId: it.roomId, roomOther: it.roomId === OTHER ? it.roomOther.slice(0, 100) : '', employerId: it.employerId, start: it.start, end: it.end, cap: parseInt(it.cap, 10) || 0 };
   if (cur) await setDoc(doc(db, 'program', id), data, { merge: true });
   else await setDoc(doc(db, 'program', newId()), { ...data, nextNo: 0, cancelled: 0, lastJoin: '', lastCancel: '' });
 }
@@ -999,7 +1029,9 @@ function bindAdmin() {
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
   const edId = tt => editing && editing.t === tt ? editing.id : '';
   on('x-cancel', () => { editing = null; drawAdmin(); });
-  on('p-save', () => act(() => saveProgram(edId('program'), { date: v('p-date'), roomId: v('p-room'), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), cap: v('p-cap') }), 'savedProgram'));
+  const pr = document.getElementById('p-room');
+  if (pr) pr.onchange = () => { document.getElementById('p-other-wrap').style.display = pr.value === OTHER ? '' : 'none'; if (pr.value === OTHER) document.getElementById('p-other').focus(); };
+  on('p-save', () => act(() => saveProgram(edId('program'), { date: v('p-date'), roomId: v('p-room'), roomOther: v('p-other').trim(), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), cap: v('p-cap') }), 'savedProgram'));
   on('r-save', () => act(async () => {
     if (!v('r-name').trim()) throw { code: 'errRoomName' };
     await setDoc(catRef(), { rooms: { [edId('rooms') || newId()]: { name: v('r-name').trim(), note: v('r-note').trim() } } }, { merge: true });
