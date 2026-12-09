@@ -1,0 +1,88 @@
+rules_version = '2';
+// İşveren Görüşme Günleri — Firestore güvenlik kuralları
+// Firebase konsolu → Firestore Database → Rules sekmesine bu dosyanın tamamını yapıştırıp Publish'e basın.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Yönetici e-postaları (Authentication'da hesabı olan)
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email in ['eevlamutlu@gmail.com'];
+    }
+    function bookingPath(bid) { return /databases/$(database)/documents/bookings/$(bid); }
+    function programPath(pid) { return /databases/$(database)/documents/program/$(pid); }
+
+    match /settings/{id}  { allow read: if true; allow write: if isAdmin(); }
+    match /rooms/{id}     { allow read: if true; allow write: if isAdmin(); }
+    match /employers/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // İşverenin e-postası ve giriş kodu: yalnızca yönetici ve işverenin kendisi görür
+    match /employerPriv/{id} {
+      allow read: if isAdmin() || (request.auth != null &&
+        get(/databases/$(database)/documents/employers/$(id)).data.uid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    match /program/{pid} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || joinQueue(pid) || leaveQueue(pid);
+    }
+
+    // Öğrenci sıra alırken: sayaç tam 1 artar, aynı işlemde kayıt oluşturulur
+    function joinQueue(pid) {
+      let o = resource.data;
+      let n = request.resource.data;
+      let bid = n.lastJoin;
+      return n.diff(o).affectedKeys().hasOnly(['nextNo', 'lastJoin'])
+        && n.nextNo == o.nextNo + 1
+        && (o.cap == 0 || n.nextNo - o.cancelled <= o.cap)
+        && bid is string
+        && !exists(bookingPath(bid))
+        && existsAfter(bookingPath(bid))
+        && getAfter(bookingPath(bid)).data.pid == pid;
+    }
+
+    // Öğrenci iptal ederken: iptal sayacı tam 1 artar, aynı işlemde kayıt silinir
+    function leaveQueue(pid) {
+      let o = resource.data;
+      let n = request.resource.data;
+      let bid = n.lastCancel;
+      return n.diff(o).affectedKeys().hasOnly(['cancelled', 'lastCancel'])
+        && n.cancelled == o.cancelled + 1
+        && bid is string
+        && exists(bookingPath(bid))
+        && get(bookingPath(bid)).data.pid == pid
+        && !existsAfter(bookingPath(bid));
+    }
+
+    match /bookings/{bid} {
+      // Öğrenci kendi kaydını (işveren + öğrenci no) ile bulur; liste yalnızca yönetici ve ilgili işverene açık
+      allow get: if true;
+      allow list: if isAdmin() || (request.auth != null && resource.data.employerUid == request.auth.uid);
+      allow create: if validBooking(bid);
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (
+        getAfter(programPath(resource.data.pid)).data.lastCancel == bid &&
+        getAfter(programPath(resource.data.pid)).data.cancelled == get(programPath(resource.data.pid)).data.cancelled + 1);
+    }
+
+    function validBooking(bid) {
+      let b = request.resource.data;
+      let p = get(programPath(b.pid)).data;
+      let pa = getAfter(programPath(b.pid)).data;
+      let e = get(/databases/$(database)/documents/employers/$(p.employerId)).data;
+      return b.keys().hasOnly(['pid', 'employerId', 'employerUid', 'queue', 'name', 'no', 'dept', 'createdAt'])
+        && b.keys().hasAll(['pid', 'employerId', 'employerUid', 'queue', 'name', 'no', 'dept', 'createdAt'])
+        && b.no is string && b.no.matches('^[A-Za-z0-9]{1,30}$')
+        && bid == p.employerId + '_' + b.no
+        && b.employerId == p.employerId
+        && b.employerUid == e.get('uid', '')
+        && b.queue == p.nextNo + 1
+        && pa.nextNo == b.queue
+        && pa.lastJoin == bid
+        && b.name is string && b.name.size() > 0 && b.name.size() <= 100
+        && b.dept is string && b.dept.size() <= 100
+        && b.createdAt == request.time;
+    }
+  }
+}

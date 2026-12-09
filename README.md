@@ -1,58 +1,33 @@
 # İşveren Görüşme Günleri
 
-Öğrencilerin işveren görüşmelerine randevu aldığı, tek sayfalık bir web uygulaması (GitHub Pages).
+Öğrencilerin işveren görüşmelerine sıra numarası aldığı web uygulaması. Site GitHub Pages'te, veriler Firebase'de (Firestore) tutulur; ekranlar anlık güncellenir.
+
+Adres: **https://evlamutlu.github.io/interviews/**  ·  Diller: TR / EN / RU
 
 ## Roller
 
 | Rol | Ne yapar | Giriş |
 |---|---|---|
-| **Yönetici** | Odaları ve işverenleri ekler; hangi işverenin hangi gün, hangi odada, hangi saatler arasında görüşme yapacağını ve isterse kontenjanını girer; tüm randevuları görür, iptal eder, Excel'e (CSV) indirir. | Yönetici şifresi (ilk şifre: `admin123`, **Ayarlar** sekmesinden değiştirin) |
-| **Öğrenci** | Ad, numara, bölüm girer; bir işveren seçip **sıra numarası** alır; kendi randevularını görür ve iptal edebilir. | Giriş yok |
-| **İşveren** | Firmasını seçip kendisine verilen kodla girer; gün gün, sıra numarasına göre görüşmeye gelecek öğrencilerin listesini görür ve yazdırır. | Yöneticinin verdiği 6 haneli kod |
-
-- Bir odaya aynı gün birden fazla işveren atanabilir.
-- Öğrenciler kayıt sırasına göre sıra numarası alır (1, 2, 3…). İptal edilen numara boş kalır, diğerlerinin numarası değişmez.
-- Kontenjan boş bırakılırsa sınırsız kayıt alınır.
-- Bir öğrenci aynı işverenden ikinci sıra numarası alamaz.
-
-- Site Türkçe, İngilizce ve Rusça kullanılabilir (sağ üstteki **TR / EN / RU**). Seçilen dil tarayıcıda hatırlanır; ilk açılışta tarayıcının dili esas alınır.
-
-Doğrudan bağlantılar: `.../#student`, `.../#employer`, `.../#admin`
+| **Yönetici** | Odaları ve işverenleri ekler; işvereni gün, oda ve saat aralığına atar (isteğe bağlı kontenjan); tüm kayıtları görür, iptal eder, Excel'e (CSV) indirir. | Firebase'de açılan yönetici e-postası ve şifresi |
+| **Öğrenci** | Ad, numara, bölüm girer; işveren seçip sıra numarası alır; kendi kayıtlarını görür, iptal edebilir. | Giriş yok |
+| **İşveren** | Kendi görüşme listesini sıra numarasına göre canlı görür, yazdırır. | Yöneticinin işvereni eklerken girdiği e-posta ve giriş kodu |
 
 ## Dosyalar
 
-- `index.html` — sitenin kendisi
-- `apps-script/Code.gs` — Google Sheets arka ucu (Apps Script'e yapıştırılacak)
+- `index.html` — site (Firebase ayarları dosyanın içinde)
+- `firestore.rules` — veritabanı güvenlik kuralları
 
-## 1. GitHub Pages'i açma
+## Firebase kurulumu (bir kez)
 
-1. Repo sayfasında **Settings → Pages**
-2. **Source:** *Deploy from a branch* → Branch: **main**, klasör: **/ (root)** → **Save**
-3. 2–5 dakika sonra site açılır: `https://evlamutlu.github.io/ISGJI/`
+1. **Firestore Database** → Create database → production mode.
+2. **Firestore Database → Rules** → `firestore.rules` dosyasının tamamını yapıştır → **Publish**.
+3. **Authentication → Sign-in method** → Email/Password → Enable.
+4. **Authentication → Users → Add user** → yönetici e-postası ve şifresi.
 
-Bu aşamada site **demo modunda** çalışır: veriler yalnızca açılan tarayıcıda tutulur. Herkesin ortak kullanması için 2. adımı yapın.
-
-## 2. Google Sheets bağlantısı (ortak veri)
-
-1. [sheets.new](https://sheets.new) ile yeni bir Google tablosu açın (ör. adı: *Görüşme Günleri*).
-2. Menüden **Uzantılar → Apps Script**.
-3. Açılan `Code.gs` içindekileri silin, bu repodaki `apps-script/Code.gs` dosyasının **tamamını** yapıştırın, kaydedin (💾).
-4. Üstteki fonksiyon listesinden **kurulum**'u seçip **Çalıştır**'a basın. Google izin isteyecek: hesabınızı seçin → *Gelişmiş* → *... sitesine git (güvenli değil)* → *İzin ver*. (Kendi yazdığınız betik olduğu için bu uyarı normaldir.) Tabloda Odalar, Isverenler, Program, Randevular, Ayarlar sayfaları oluşur.
-5. Sağ üstte **Dağıt → Yeni dağıtım** → tür olarak **Web uygulaması**:
-   - *Şu kullanıcı olarak çalıştır:* **Ben**
-   - *Erişimi olanlar:* **Herkes**
-   - **Dağıt** → çıkan **Web uygulaması URL'sini** kopyalayın (`https://script.google.com/macros/s/.../exec`).
-6. GitHub'da `index.html` dosyasını açın → kalem ikonu (Edit) → şu satırı bulun:
-   ```js
-   const API_URL = '';
-   ```
-   tırnakların arasına kopyaladığınız adresi yapıştırın → **Commit changes**.
-7. Birkaç dakika sonra siteyi yenileyin; sarı "Demo modu" uyarısı kaybolduysa bağlantı tamamdır.
-
-> `Code.gs` dosyası GitHub'da güncellendiğinde Apps Script'teki kodu yenisiyle değiştirip kaydedin, sonra: **Dağıt → Dağıtımları yönet → (kalem) → Sürüm: Yeni sürüm → Dağıt**. Adres değişmez.
+Yönetici e-postasını değiştirmek için hem `firestore.rules` içindeki `isAdmin()` listesini hem `index.html` içindeki `ADMIN_EMAILS` listesini güncelleyin.
 
 ## Notlar
 
-- Yönetici şifresi ve işveren kodları Google tablosundaki **Ayarlar** ve **Isverenler** sayfalarında durur; tabloyu kimseyle paylaşmayın.
-- Bu basit bir etkinlik aracıdır; şifreler kurumsal bir giriş sistemi kadar güçlü değildir.
-- Tablodaki verileri elle düzenleyebilirsiniz ama sütun başlıklarını (ilk satır) değiştirmeyin.
+- İşveren eklenirken onun için otomatik bir giriş hesabı açılır. Giriş kodu sonradan değiştirilemez; unutulursa yönetici ekranından şifre sıfırlama e-postası gönderilir.
+- Öğrenci kayıtlarını (ad, numara, bölüm) yalnızca yönetici ve ilgili işveren listeleyebilir.
+- Ücretsiz Firebase planı (Spark) bu kullanım için yeterlidir.
