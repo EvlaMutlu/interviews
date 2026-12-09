@@ -9,7 +9,7 @@ Adres: **https://evlamutlu.github.io/interviews/**  ·  Diller: TR / EN / RU
 | Rol | Ne yapar | Giriş |
 |---|---|---|
 | **Yönetici** | Odaları ve işverenleri ekler; işvereni gün, oda ve saat aralığına atar (isteğe bağlı kontenjan); tüm kayıtları görür, iptal eder, Excel'e (CSV) indirir. | Firebase'de açılan yönetici e-postası ve şifresi |
-| **Öğrenci** | Ad, numara, bölüm girer; işveren seçip sıra numarası alır; kendi kayıtlarını görür, iptal edebilir. | Giriş yok |
+| **Öğrenci** | Bir kez kayıt olur (ad, numara, bölüm, e-posta, şifre); işveren seçip sıra numarası alır; randevusunu değiştirir veya iptal eder. | Kendi e-postası ve şifresi (şifremi unuttum desteği var) |
 | **İşveren** | Kendi görüşme listesini sıra numarasına göre canlı görür, yazdırır. | Yöneticinin işvereni eklerken girdiği e-posta ve giriş kodu |
 
 ## Dosyalar
@@ -31,5 +31,6 @@ Yönetici e-postasını değiştirmek için hem `firestore.rules` içindeki `isA
 ## Notlar
 
 - İşveren eklenirken onun için otomatik bir giriş hesabı açılır. Giriş kodu sonradan değiştirilemez; unutulursa yönetici ekranından şifre sıfırlama e-postası gönderilir.
-- Öğrenci kayıtlarını (ad, numara, bölüm) yalnızca yönetici ve ilgili işveren listeleyebilir.
+- Öğrenci kayıtlarını (ad, numara, bölüm) yalnızca yönetici, ilgili işveren ve öğrencinin kendisi görebilir.
+- Her öğrenci numarasıyla tek hesap açılabilir. Yanlış açılan bir hesabı silmek için: Authentication → Users'tan hesabı, Firestore'da `students` ve `studentNos` içindeki kaydı silin.
 - Ücretsiz Firebase planı (Spark) bu kullanım için yeterlidir.

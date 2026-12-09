@@ -109,7 +109,7 @@ const ADMIN_EMAILS = ['eevlamutlu@gmail.com', 'yonetici@interviews.local'];
 const ADMIN_DOMAIN = '@interviews.local';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, connectAuthEmulator }
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, deleteUser, connectAuthEmulator }
   from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, getDoc, getDocs, query, where,
   runTransaction, writeBatch, setDoc, deleteDoc, serverTimestamp, connectFirestoreEmulator }
@@ -195,7 +195,24 @@ const I18N = {
     bulkHint: 'Excel\'den kopyalayıp yapıştırın: her satırda oda adı, sekme, not. Aynı adda oda varsa atlanır.',
     bulkAdd: 'Listeyi ekle',
     bulkNone: 'Eklenecek yeni oda bulunamadı.',
-    bulkDone: '{n} oda eklendi.'
+    bulkDone: '{n} oda eklendi.',
+    signIn: 'Giriş yap',
+    register: 'Kayıt ol',
+    errNotStudent: 'Bu tarayıcıda öğrenci olmayan bir hesap açık. Öğrenci hesabınızla giriş yapın.',
+    forgot: 'Şifremi unuttum',
+    forgotNeedEmail: 'Önce e-posta adresinizi yazın.',
+    passwordMin: 'Şifre * (en az 6 karakter)',
+    registered: 'Kaydınız oluşturuldu. Artık sıra alabilirsiniz.',
+    errNoTaken: 'Bu öğrenci numarasıyla zaten bir hesap açılmış. Giriş yapın veya yöneticiye başvurun.',
+    errEmailTaken: 'Bu e-posta ile zaten bir hesap var. Giriş yapın veya şifrenizi sıfırlayın.',
+    hello: 'Merhaba, {name}',
+    change: 'Değiştir',
+    changeBanner: '<span><b>{emp}</b> randevunuzu değiştiriyorsunuz. Aşağıdan yeni görüşmeyi seçin.</span>',
+    moveHere: 'Buraya geç',
+    changeTitle: 'Randevuyu değiştir',
+    changeQ: 'Eski randevunuz iptal edilecek ve burada yeni bir sıra numarası alacaksınız.',
+    changed: 'Randevunuz değiştirildi. Yeni sıra numaranız: {n}',
+    loginToBook: 'Sıra almak, randevunuzu değiştirmek veya iptal etmek için giriş yapın ya da kayıt olun.'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -275,7 +292,24 @@ const I18N = {
     bulkHint: 'Copy from Excel and paste: room name, tab, note on each line. Rooms with an existing name are skipped.',
     bulkAdd: 'Add list',
     bulkNone: 'No new rooms to add.',
-    bulkDone: '{n} rooms added.'
+    bulkDone: '{n} rooms added.',
+    signIn: 'Log in',
+    register: 'Sign up',
+    errNotStudent: 'A non-student account is signed in on this browser. Please log in with your student account.',
+    forgot: 'Forgot password',
+    forgotNeedEmail: 'Enter your email address first.',
+    passwordMin: 'Password * (at least 6 characters)',
+    registered: 'Your account is ready. You can now get queue numbers.',
+    errNoTaken: 'An account already exists for this student ID. Log in or contact the organisers.',
+    errEmailTaken: 'An account with this email already exists. Log in or reset your password.',
+    hello: 'Hello, {name}',
+    change: 'Change',
+    changeBanner: '<span>You are changing your appointment with <b>{emp}</b>. Choose the new interview below.</span>',
+    moveHere: 'Move here',
+    changeTitle: 'Change appointment',
+    changeQ: 'Your old appointment will be cancelled and you will get a new queue number here.',
+    changed: 'Appointment changed. Your new queue number is {n}.',
+    loginToBook: 'Log in or sign up to get a queue number, change or cancel your appointments.'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -355,7 +389,24 @@ const I18N = {
     bulkHint: 'Скопируйте из Excel и вставьте: в каждой строке название комнаты, табуляция, примечание. Комнаты с уже существующим названием пропускаются.',
     bulkAdd: 'Добавить список',
     bulkNone: 'Новых комнат для добавления нет.',
-    bulkDone: 'Добавлено комнат: {n}.'
+    bulkDone: 'Добавлено комнат: {n}.',
+    signIn: 'Войти',
+    register: 'Регистрация',
+    errNotStudent: 'В этом браузере открыт не студенческий аккаунт. Войдите со своей студенческой учётной записью.',
+    forgot: 'Забыли пароль?',
+    forgotNeedEmail: 'Сначала введите адрес эл. почты.',
+    passwordMin: 'Пароль * (не менее 6 символов)',
+    registered: 'Учётная запись создана. Теперь вы можете вставать в очередь.',
+    errNoTaken: 'На этот номер студента уже зарегистрирована учётная запись. Войдите или обратитесь к организаторам.',
+    errEmailTaken: 'Учётная запись с этой почтой уже существует. Войдите или сбросьте пароль.',
+    hello: 'Здравствуйте, {name}',
+    change: 'Изменить',
+    changeBanner: '<span>Вы меняете запись к <b>{emp}</b>. Выберите новое собеседование ниже.</span>',
+    moveHere: 'Перейти сюда',
+    changeTitle: 'Изменение записи',
+    changeQ: 'Старая запись будет отменена, и здесь вы получите новый номер в очереди.',
+    changed: 'Запись изменена. Ваш новый номер в очереди: {n}.',
+    loginToBook: 'Чтобы встать в очередь, изменить или отменить запись, войдите или зарегистрируйтесь.'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -497,54 +548,123 @@ function draw() {
 function liveRedraw() { preserve(draw); }
 
 /* ================= ÖĞRENCİ ================= */
-let stu = store('igg_student') || { name: '', no: '', dept: '' };
-let stuDate = 'all', stuSearch = '', myBookings = [], myLoadedFor = null;
+const ST = { profile: null, bookings: [], unsub: null };   // profile: null = yükleniyor/yok, false = öğrenci değil
+let stuDate = 'all', stuSearch = '', changing = null, authTab = 'login', registering = false;
+const NO_RE = /^[A-Za-z0-9]{1,30}$/;
 
-async function loadMine() {
-  const no = stu.no; myLoadedFor = no;
-  if (!no || !/^[A-Za-z0-9]{1,30}$/.test(no)) { myBookings = []; return liveRedraw(); }
-  const res = await Promise.all(P.employers.map(e => getDoc(doc(db, 'bookings', e.id + '_' + no)).catch(() => null)));
-  if (myLoadedFor !== no) return;
-  myBookings = res.filter(s => s && s.exists()).map(s => ({ id: s.id, ...s.data() }));
-  liveRedraw();
+async function startStudent() {
+  const uid = user.uid;
+  const s = await getDoc(doc(db, 'students', uid));
+  if (!user || user.uid !== uid) return;
+  if (ST.unsub) { try { ST.unsub(); } catch (e) {} ST.unsub = null; }
+  if (!s.exists()) { ST.profile = false; return; }
+  ST.profile = { uid: user.uid, ...s.data() };
+  ST.unsub = onSnapshot(query(collection(db, 'bookings'), where('uid', '==', user.uid)), q => { ST.bookings = list(q); liveRedraw(); }, e => toast(errText(e), true));
+}
+function stopStudent() { if (ST.unsub) { try { ST.unsub(); } catch (e) {} } ST.unsub = null; ST.profile = null; ST.bookings = []; changing = null; }
+
+function studentAuthCard() {
+  const tab = authTab;
+  let h = `<div class="card noprint" style="max-width:560px"><div class="tabs" style="margin-bottom:14px">
+    <button class="${tab === 'login' ? 'on' : ''}" data-atab="login">${t('signIn')}</button>
+    <button class="${tab === 'register' ? 'on' : ''}" data-atab="register">${t('register')}</button></div>`;
+  if (user && ST.profile === false && !registering) h += `<div class="demo">${t('errNotStudent')}</div>`;
+  if (tab === 'login') {
+    h += `<label>${t('email')}</label><input id="sl-email" type="email" autocomplete="username" autocapitalize="off">
+      <div class="mt"><label>${t('password')}</label><input id="sl-pass" type="password" autocomplete="current-password"></div>
+      <div class="row mt"><button class="btn" id="sl-go">${t('login')}</button><button class="btn ghost sm right" id="sl-forgot">${t('forgot')}</button></div>`;
+  } else {
+    h += `<div class="grid">
+      <div><label>${t('fullName')}</label><input id="sr-name" autocomplete="name"></div>
+      <div><label>${t('studentNo')}</label><input id="sr-no" inputmode="numeric"></div>
+      <div><label>${t('dept')}</label><input id="sr-dept"></div>
+      <div><label>${t('email')} *</label><input id="sr-email" type="email" autocomplete="email" autocapitalize="off"></div>
+      <div><label>${t('passwordMin')}</label><input id="sr-pass" type="password" autocomplete="new-password"></div></div>
+      <div class="row mt"><button class="btn" id="sr-go">${t('register')}</button></div>`;
+  }
+  return h + `</div>`;
+}
+function bindStudentAuth() {
+  $app.querySelectorAll('[data-atab]').forEach(b => b.onclick = () => { authTab = b.dataset.atab; drawStudent(); });
+  const val = id => (document.getElementById(id) || {}).value || '';
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  const login = async () => {
+    busy(1);
+    try { if (user) await signOut(auth); await signInWithEmailAndPassword(auth, val('sl-email').trim(), val('sl-pass')); }
+    catch (e) { toast(errText(e), true); }
+    busy(0);
+  };
+  on('sl-go', login);
+  const lp = document.getElementById('sl-pass'); if (lp) lp.onkeydown = e => { if (e.key === 'Enter') login(); };
+  on('sl-forgot', async () => {
+    const em = val('sl-email').trim();
+    if (!em) return toast(t('forgotNeedEmail'), true);
+    try { await sendPasswordResetEmail(auth, em); toast(t('resetSent')); } catch (e) { toast(errText(e), true); }
+  });
+  on('sr-go', async () => {
+    const r = { name: val('sr-name').trim().slice(0, 100), no: val('sr-no').trim(), dept: val('sr-dept').trim().slice(0, 100), email: val('sr-email').trim(), pass: val('sr-pass') };
+    if (!r.name || !r.no) return toast(t('needInfo'), true);
+    if (!NO_RE.test(r.no)) return toast(t('errNoFormat'), true);
+    if (!/^\S+@\S+\.\S+$/.test(r.email)) return toast(t('errEmailReq'), true);
+    if (r.pass.length < 6) return toast(t('errCodeShort'), true);
+    busy(1); registering = true;
+    try {
+      const taken = await getDoc(doc(db, 'studentNos', r.no)).then(s => s.exists()).catch(() => false);
+      if (taken) throw { code: 'errNoTaken' };
+      if (user) await signOut(auth);
+      const cred = await createUserWithEmailAndPassword(auth, r.email, r.pass);
+      try {
+        const bt = writeBatch(db);
+        bt.set(doc(db, 'students', cred.user.uid), { name: r.name, no: r.no, dept: r.dept });
+        bt.set(doc(db, 'studentNos', r.no), { uid: cred.user.uid });
+        await bt.commit();
+      } catch (e) {
+        try { await deleteUser(cred.user); } catch (x) {}
+        throw /permission/.test(e.code || '') ? { code: 'errNoTaken' } : e;
+      }
+      registering = false;
+      stopStudent(); await startStudent(); toast(t('registered'));
+    } catch (e) { toast(errText(/email-already-in-use/.test(e.code || '') ? { code: 'errEmailTaken' } : e), true); }
+    registering = false; busy(0); liveRedraw();
+  });
 }
 
 function drawStudent() {
-  if (myLoadedFor !== stu.no) { myLoadedFor = stu.no; loadMine(); }
+  const me = ST.profile && user && ST.profile.uid === user.uid ? ST.profile : null;
+  const myBookings = me ? ST.bookings : [];
   const dates = [...new Set(P.program.map(p => p.date))].sort();
   const mineBy = {}; myBookings.forEach(b => mineBy[b.pid] = b);
   const myEmp = new Set(myBookings.map(b => b.employerId));
+  const chg = changing ? myBookings.find(b => b.id === changing) : null;
+  if (changing && !chg) changing = null;
   const q = stuSearch.toLocaleLowerCase(t('_locale'));
   const prog = P.program.filter(p => (stuDate === 'all' || p.date === stuDate) &&
     (!q || empLabel(byId(P.employers, p.employerId)).toLocaleLowerCase(t('_locale')).includes(q)));
   const groups = groupByDate(prog);
 
-  let html = `
-  <div class="card noprint">
-    <h2>${t('s1')}</h2>
-    <div class="grid">
-      <div><label>${t('fullName')}</label><input id="s-name" value="${esc(stu.name)}" autocomplete="name"></div>
-      <div><label>${t('studentNo')}</label><input id="s-no" value="${esc(stu.no)}" inputmode="numeric"></div>
-      <div><label>${t('dept')}</label><input id="s-dept" value="${esc(stu.dept)}"></div>
-    </div>
-    <div class="row mt"><button class="btn ghost sm" id="s-save">${t('saveInfo')}</button></div>
-  </div>`;
-
-  html += `<div class="card"><h2>${t('myAppts')}</h2>`;
-  if (!stu.no) html += `<div class="muted">${t('myApptsNeedNo')}</div>`;
-  else if (!myBookings.length) html += `<div class="muted">${t('noAppts')}</div>`;
+  let html = '';
+  if (!me) html += (user && ST.profile === null && !registering) ? `<div class="empty">${t('loading')}</div>` : studentAuthCard();
   else {
-    html += `<div style="overflow-x:auto"><table><tr><th>${t('queueNo')}</th><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thEmployer')}</th><th>${t('thRoom')}</th><th></th></tr>`;
-    myBookings.map(b => ({ b, p: byId(P.program, b.pid) })).sort((x, y) => ((x.p.date || '') + (x.p.start || '')).localeCompare((y.p.date || '') + (y.p.start || ''))).forEach(({ b, p }) => {
-      html += `<tr><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(fmtDate(p.date))}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(empLabel(byId(P.employers, b.employerId)))}</td><td>${esc(byId(P.rooms, p.roomId).name)}</td>
-      <td style="text-align:right"><button class="btn danger sm" data-cancel="${esc(b.id)}">${t('cancel')}</button></td></tr>`;
-    });
-    html += `</table></div>`;
+    html += `<div class="card noprint"><div class="row" style="align-items:center"><div><h2 style="margin:0">${t('hello', { name: esc(me.name) })}</h2>
+      <div class="muted small">${esc(me.no)}${me.dept ? ' · ' + esc(me.dept) : ''} · ${esc(user.email)}</div></div>
+      <button class="btn ghost sm right" id="s-out">${t('logout')}</button></div></div>`;
+    html += `<div class="card"><h2>${t('myAppts')}</h2>`;
+    if (!myBookings.length) html += `<div class="muted">${t('noAppts')}</div>`;
+    else {
+      html += `<div style="overflow-x:auto"><table><tr><th>${t('queueNo')}</th><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thEmployer')}</th><th>${t('thRoom')}</th><th></th></tr>`;
+      myBookings.map(b => ({ b, p: byId(P.program, b.pid) })).sort((x, y) => ((x.p.date || '') + (x.p.start || '')).localeCompare((y.p.date || '') + (y.p.start || ''))).forEach(({ b, p }) => {
+        html += `<tr><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(fmtDate(p.date))}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(empLabel(byId(P.employers, b.employerId)))}</td><td>${esc(byId(P.rooms, p.roomId).name)}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-change="${esc(b.id)}">${t('change')}</button> <button class="btn danger sm" data-cancel="${esc(b.id)}">${t('cancel')}</button></td></tr>`;
+      });
+      html += `</table></div>`;
+    }
+    html += `</div>`;
   }
-  html += `</div>`;
 
-  html += `<div class="card"><h2>${t('s2')}</h2>
-    <div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:220px"><input id="s-search" placeholder="${esc(t('search'))}" value="${esc(stuSearch)}"></div></div>
+  html += `<div class="card" id="s-list"><h2>${t('s2')}</h2>`;
+  if (chg) html += `<div class="demo row" style="align-items:center">${t('changeBanner', { emp: esc(empLabel(byId(P.employers, chg.employerId))) })}<button class="btn ghost sm right" id="s-chg-x">${t('back')}</button></div>`;
+  else if (!me) html += `<div class="muted small" style="margin-bottom:10px">${t('loginToBook')}</div>`;
+  html += `<div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:220px"><input id="s-search" placeholder="${esc(t('search'))}" value="${esc(stuSearch)}"></div></div>
     <div class="chips"><button class="chip ${stuDate === 'all' ? 'on' : ''}" data-date="all">${t('allDays')}</button>
     ${dates.map(d => `<button class="chip ${stuDate === d ? 'on' : ''}" data-date="${esc(d)}">${esc(fmtDate(d))}</button>`).join('')}</div>`;
   if (!prog.length) html += `<div class="empty">${t('noProgram')}</div>`;
@@ -553,11 +673,13 @@ function drawStudent() {
     groups[d].forEach(p => {
       const e = byId(P.employers, p.employerId), room = byId(P.rooms, p.roomId);
       const n = countOf(p), cap = capOf(p), mine = mineBy[p.id];
-      let action;
+      const isFull = cap && n >= cap;
+      let action = '';
       if (mine) action = `<span class="qno big">${t('youAre', { n: esc(mine.queue) })}</span>`;
-      else if (myEmp.has(p.employerId)) action = '';
-      else if (cap && n >= cap) action = `<button class="btn" disabled>${t('full')}</button>`;
-      else action = `<button class="btn" data-pid="${esc(p.id)}">${t('joinQueue')}</button>`;
+      else if (!me) action = '';
+      else if (isFull) action = `<button class="btn" disabled>${t('full')}</button>`;
+      else if (chg) action = (myEmp.has(p.employerId) && p.employerId !== chg.employerId) ? '' : `<button class="btn" data-pid="${esc(p.id)}">${t('moveHere')}</button>`;
+      else if (!myEmp.has(p.employerId)) action = `<button class="btn" data-pid="${esc(p.id)}">${t('joinQueue')}</button>`;
       html += `<div class="card" style="margin:0"><div class="who"><div><div class="firm">${esc(e.company || e.name)}</div>
         ${e.company && e.name ? `<div class="muted small">${esc(e.name)}</div>` : ''}</div>
         <div><span class="pill">${esc(room.name || '-')}</span> <span class="muted small">${esc(p.start)}–${esc(p.end)}</span></div></div>
@@ -568,56 +690,55 @@ function drawStudent() {
   html += `</div>`;
   $app.innerHTML = html;
 
-  const readStu = () => ({ name: document.getElementById('s-name').value.trim(), no: document.getElementById('s-no').value.trim(), dept: document.getElementById('s-dept').value.trim() });
-  document.getElementById('s-save').onclick = () => {
-    const cur = readStu();
-    if (cur.no && !/^[A-Za-z0-9]{1,30}$/.test(cur.no)) return toast(t('errNoFormat'), true);
-    stu = cur; store('igg_student', stu); myBookings = []; myLoadedFor = null; drawStudent();
-  };
+  if (!me) bindStudentAuth();
+  const so = document.getElementById('s-out'); if (so) so.onclick = logout;
+  const cx = document.getElementById('s-chg-x'); if (cx) cx.onclick = () => { changing = null; drawStudent(); };
   document.getElementById('s-search').oninput = ev => { stuSearch = ev.target.value; preserve(drawStudent); };
   $app.querySelectorAll('[data-date]').forEach(b => b.onclick = () => { stuDate = b.dataset.date; drawStudent(); });
+  $app.querySelectorAll('[data-change]').forEach(b => b.onclick = () => { changing = b.dataset.change; drawStudent(); document.getElementById('s-list').scrollIntoView({ behavior: 'smooth' }); });
   $app.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
     if (!await confirmBox(t('cancelTitle'), esc(t('cancelQ')), t('cancelOk'))) return;
     busy(1);
-    try { await cancelBooking(b.dataset.cancel, false); myBookings = myBookings.filter(x => x.id !== b.dataset.cancel); toast(t('cancelled')); }
-    catch (e) { toast(errText(e), true); }
-    busy(0); liveRedraw();
+    try { await cancelBooking(b.dataset.cancel); toast(t('cancelled')); } catch (e) { toast(errText(e), true); }
+    busy(0);
   });
   $app.querySelectorAll('.btn[data-pid]').forEach(b => b.onclick = async () => {
-    const cur = readStu();
-    if (!cur.name || !cur.no) { toast(t('needInfo'), true); document.getElementById('s-name').focus(); return; }
-    if (!/^[A-Za-z0-9]{1,30}$/.test(cur.no)) return toast(t('errNoFormat'), true);
-    if (cur.no !== stu.no) { myLoadedFor = null; }
-    stu = cur; store('igg_student', stu);
     const p = byId(P.program, b.dataset.pid), e = byId(P.employers, p.employerId), room = byId(P.rooms, p.roomId);
-    const ok = await confirmBox(t('confirmTitle'), `<p><b>${esc(empLabel(e))}</b><br>${t('when', { date: esc(fmtDate(p.date)), time: esc(p.start + '–' + p.end) })}<br>${t('roomLbl')}: ${esc(room.name)}</p><p class="muted small">${esc(stu.name)} · ${esc(stu.no)}</p>`, t('book'));
-    if (!ok) return;
+    const info = `<p><b>${esc(empLabel(e))}</b><br>${t('when', { date: esc(fmtDate(p.date)), time: esc(p.start + '–' + p.end) })}<br>${t('roomLbl')}: ${esc(room.name)}</p>`;
+    if (chg) {
+      if (!await confirmBox(t('changeTitle'), info + `<p class="muted small">${t('changeQ')}</p>`, t('change'))) return;
+      busy(1);
+      try {
+        let nb;
+        if (p.employerId === chg.employerId) { await cancelBooking(chg.id); nb = await joinQueue(p.id, me); }
+        else { nb = await joinQueue(p.id, me); await cancelBooking(chg.id); }
+        changing = null; toast(t('changed', { n: nb.queue }));
+      } catch (err) { toast(errText(err), true); }
+      busy(0); return liveRedraw();
+    }
+    if (!await confirmBox(t('confirmTitle'), info + `<p class="muted small">${esc(me.name)} · ${esc(me.no)}</p>`, t('book'))) return;
     busy(1);
-    try {
-      const nb = await joinQueue(p.id, stu);
-      myBookings = myBookings.filter(x => x.id !== nb.id).concat([nb]);
-      toast(t('bookedNo', { n: nb.queue }));
-    } catch (err) { toast(errText(err), true); }
-    busy(0); liveRedraw();
+    try { const nb = await joinQueue(p.id, me); toast(t('bookedNo', { n: nb.queue })); }
+    catch (err) { toast(errText(err), true); }
+    busy(0);
   });
 }
 
-async function joinQueue(pid, s) {
+async function joinQueue(pid, me) {
   return runTransaction(db, async tx => {
     const pref = doc(db, 'program', pid);
     const ps = await tx.get(pref);
     if (!ps.exists()) throw { code: 'errNoInterview' };
     const p = ps.data();
-    const bid = p.employerId + '_' + s.no;
-    const bref = doc(db, 'bookings', bid);
-    const [bs, es] = await Promise.all([tx.get(bref), tx.get(doc(db, 'employers', p.employerId))]);
-    if (bs.exists()) throw { code: 'errSameEmp' };
+    if (ST.bookings.some(b => b.employerId === p.employerId)) throw { code: 'errSameEmp' };
+    const bid = p.employerId + '_' + me.no;
+    const es = await tx.get(doc(db, 'employers', p.employerId));
     const nextNo = (+p.nextNo || 0) + 1;
     if (capOf(p) && nextNo - (+p.cancelled || 0) > capOf(p)) throw { code: 'errFull' };
-    const data = { pid, employerId: p.employerId, employerUid: (es.data() || {}).uid || '', queue: nextNo,
-      name: s.name.slice(0, 100), no: s.no, dept: (s.dept || '').slice(0, 100), createdAt: serverTimestamp() };
+    const data = { pid, employerId: p.employerId, employerUid: (es.data() || {}).uid || '', uid: me.uid, queue: nextNo,
+      name: me.name, no: me.no, dept: me.dept || '', createdAt: serverTimestamp() };
     tx.update(pref, { nextNo, lastJoin: bid });
-    tx.set(bref, data);
+    tx.set(doc(db, 'bookings', bid), data);
     return { id: bid, ...data };
   });
 }
@@ -652,7 +773,7 @@ function bindLogin() {
   document.getElementById('l-go').onclick = go;
   document.getElementById('l-pass').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
-async function logout() { stopAll(adminUnsubs); stopAll(empUnsubs); await signOut(auth); }
+async function logout() { stopAll(adminUnsubs); stopAll(empUnsubs); stopStudent(); await signOut(auth); }
 
 /* ================= İŞVEREN ================= */
 function drawEmployer() {
@@ -909,9 +1030,13 @@ paintChrome();
 if (configured) {
   startPublic();
   onAuthStateChanged(auth, async u => {
-    user = u; stopAll(adminUnsubs); stopAll(empUnsubs); E.emp = null; A.bookings = []; A.priv = {};
-    if (u && isAdminUser()) startAdmin();
-    else if (u) { try { await startEmployer(); } catch (e) { E.emp = false; toast(errText(e), true); } }
+    user = u; stopAll(adminUnsubs); stopAll(empUnsubs); stopStudent(); E.emp = null; A.bookings = []; A.priv = {};
+    if (u && isAdminUser()) { startAdmin(); ST.profile = false; }
+    else if (u) {
+      try { await startEmployer(); } catch (e) { E.emp = false; }
+      if (E.emp) ST.profile = false;
+      else if (!registering) { try { await startStudent(); } catch (e) { ST.profile = false; } }
+    }
     liveRedraw();
   });
 }

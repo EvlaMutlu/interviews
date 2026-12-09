@@ -22,6 +22,26 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Öğrenci profili: yalnızca kendisi ve yönetici görür
+    match /students/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'no', 'dept'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
+        && request.resource.data.dept is string && request.resource.data.dept.size() <= 100
+        && request.resource.data.no is string && request.resource.data.no.matches('^[A-Za-z0-9]{1,30}$')
+        && getAfter(/databases/$(database)/documents/studentNos/$(request.resource.data.no)).data.uid == uid;
+      allow update, delete: if isAdmin();
+    }
+    // Her öğrenci numarası tek bir hesaba bağlanır
+    match /studentNos/{no} {
+      allow get: if true;
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.no == no;
+      allow update, delete: if isAdmin();
+    }
+
     match /program/{pid} {
       allow read: if true;
       allow create, delete: if isAdmin();
@@ -56,12 +76,12 @@ service cloud.firestore {
     }
 
     match /bookings/{bid} {
-      // Öğrenci kendi kaydını (işveren + öğrenci no) ile bulur; liste yalnızca yönetici ve ilgili işverene açık
-      allow get: if true;
-      allow list: if isAdmin() || (request.auth != null && resource.data.employerUid == request.auth.uid);
+      // Kayıtları yalnızca yönetici, ilgili işveren ve kaydın sahibi öğrenci görür
+      allow read: if isAdmin() || (request.auth != null &&
+        (resource.data.employerUid == request.auth.uid || resource.data.uid == request.auth.uid));
       allow create: if validBooking(bid);
       allow update: if isAdmin();
-      allow delete: if isAdmin() || (
+      allow delete: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid &&
         getAfter(programPath(resource.data.pid)).data.lastCancel == bid &&
         getAfter(programPath(resource.data.pid)).data.cancelled == get(programPath(resource.data.pid)).data.cancelled + 1);
     }
@@ -71,17 +91,18 @@ service cloud.firestore {
       let p = get(programPath(b.pid)).data;
       let pa = getAfter(programPath(b.pid)).data;
       let e = get(/databases/$(database)/documents/employers/$(p.employerId)).data;
-      return b.keys().hasOnly(['pid', 'employerId', 'employerUid', 'queue', 'name', 'no', 'dept', 'createdAt'])
-        && b.keys().hasAll(['pid', 'employerId', 'employerUid', 'queue', 'name', 'no', 'dept', 'createdAt'])
-        && b.no is string && b.no.matches('^[A-Za-z0-9]{1,30}$')
+      let st = get(/databases/$(database)/documents/students/$(request.auth.uid)).data;
+      return request.auth != null
+        && b.keys().hasOnly(['pid', 'employerId', 'employerUid', 'uid', 'queue', 'name', 'no', 'dept', 'createdAt'])
+        && b.keys().hasAll(['pid', 'employerId', 'employerUid', 'uid', 'queue', 'name', 'no', 'dept', 'createdAt'])
+        && b.uid == request.auth.uid
+        && b.no == st.no && b.name == st.name && b.dept == st.dept
         && bid == p.employerId + '_' + b.no
         && b.employerId == p.employerId
         && b.employerUid == e.get('uid', '')
         && b.queue == p.nextNo + 1
         && pa.nextNo == b.queue
         && pa.lastJoin == bid
-        && b.name is string && b.name.size() > 0 && b.name.size() <= 100
-        && b.dept is string && b.dept.size() <= 100
         && b.createdAt == request.time;
     }
   }
