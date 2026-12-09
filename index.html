@@ -112,7 +112,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, deleteUser, connectAuthEmulator }
   from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, getDoc, getDocs, query, where,
-  runTransaction, writeBatch, setDoc, deleteDoc, serverTimestamp, connectFirestoreEmulator }
+  runTransaction, writeBatch, setDoc, updateDoc, deleteField, deleteDoc, serverTimestamp, connectFirestoreEmulator }
   from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 /* ================= DİLLER / LANGUAGES / ЯЗЫКИ ================= */
@@ -486,11 +486,16 @@ if (configured) {
 /* Herkese açık veriler: canlı dinleme */
 const P = { title: '', rooms: [], employers: [], program: [], ready: 0 };
 const list = snap => snap.docs.map(d => ({ id: d.id, ...d.data() }));
+const mapList = m => Object.keys(m || {}).map(id => ({ id, ...m[id] }));
+const catRef = () => doc(db, 'public', 'catalog');
 function startPublic() {
   const done = k => { P.ready |= k; liveRedraw(); };
-  onSnapshot(doc(db, 'settings', 'main'), s => { P.title = (s.data() || {}).title || ''; setTitle(); done(1); }, e => toast(errText(e), true));
-  onSnapshot(collection(db, 'rooms'), s => { P.rooms = list(s); done(2); }, e => toast(errText(e), true));
-  onSnapshot(collection(db, 'employers'), s => { P.employers = list(s); done(4); }, e => toast(errText(e), true));
+  /* Başlık, odalar ve işverenler tek belgede: her açılışta 1 okuma */
+  onSnapshot(catRef(), s => {
+    const d = s.data() || {};
+    P.title = d.title || ''; P.rooms = mapList(d.rooms); P.employers = mapList(d.employers);
+    setTitle(); done(7);
+  }, e => toast(errText(e), true));
   onSnapshot(collection(db, 'program'), s => { P.program = list(s); done(8); }, e => toast(errText(e), true));
 }
 const publicReady = () => P.ready === 15;
@@ -501,16 +506,33 @@ const A = { bookings: [], priv: {} };
 const E = { emp: null, bookings: [] };
 const isAdminUser = () => !!(user && ADMIN_EMAILS.includes(String(user.email || '').toLowerCase()));
 function stopAll(arr) { arr.splice(0).forEach(u => { try { u(); } catch (e) {} }); }
+/* Eski sürümde ayrı tutulan odaları/işverenleri bir kez katalog belgesine taşı */
+async function migrateCatalog() {
+  try {
+    const cs = await getDoc(catRef());
+    const d = cs.data() || {};
+    if (Object.keys(d.rooms || {}).length || Object.keys(d.employers || {}).length) return;
+    const [rs, es, ss] = await Promise.all([getDocs(collection(db, 'rooms')), getDocs(collection(db, 'employers')), getDoc(doc(db, 'settings', 'main'))]);
+    if (rs.empty && es.empty) return;
+    const data = { rooms: {}, employers: {} };
+    rs.docs.forEach(x => data.rooms[x.id] = x.data());
+    es.docs.forEach(x => data.employers[x.id] = x.data());
+    if (ss.exists() && ss.data().title) data.title = ss.data().title;
+    await setDoc(catRef(), data, { merge: true });
+  } catch (e) { console.warn(e); }
+}
 function startAdmin() {
   stopAll(adminUnsubs);
+  migrateCatalog();
   adminUnsubs.push(onSnapshot(collection(db, 'bookings'), s => { A.bookings = list(s); liveRedraw(); }, e => toast(errText(e), true)));
   adminUnsubs.push(onSnapshot(collection(db, 'employerPriv'), s => { A.priv = {}; s.docs.forEach(d => A.priv[d.id] = d.data()); liveRedraw(); }, e => toast(errText(e), true)));
 }
 async function startEmployer() {
   stopAll(empUnsubs); E.emp = null; E.bookings = [];
-  const qs = await getDocs(query(collection(db, 'employers'), where('uid', '==', user.uid)));
-  if (qs.empty) { E.emp = false; return; }
-  E.emp = { id: qs.docs[0].id, ...qs.docs[0].data() };
+  const cs = await getDoc(catRef());
+  const found = mapList((cs.data() || {}).employers).find(e => e.uid && e.uid === user.uid);
+  if (!found) { E.emp = false; return; }
+  E.emp = found;
   empUnsubs.push(onSnapshot(query(collection(db, 'bookings'), where('employerUid', '==', user.uid)), s => { E.bookings = list(s); liveRedraw(); }, e => toast(errText(e), true)));
 }
 
@@ -732,10 +754,10 @@ async function joinQueue(pid, me) {
     const p = ps.data();
     if (ST.bookings.some(b => b.employerId === p.employerId)) throw { code: 'errSameEmp' };
     const bid = p.employerId + '_' + me.no;
-    const es = await tx.get(doc(db, 'employers', p.employerId));
+    const cs = await tx.get(catRef());
     const nextNo = (+p.nextNo || 0) + 1;
     if (capOf(p) && nextNo - (+p.cancelled || 0) > capOf(p)) throw { code: 'errFull' };
-    const data = { pid, employerId: p.employerId, employerUid: (es.data() || {}).uid || '', uid: me.uid, queue: nextNo,
+    const data = { pid, employerId: p.employerId, employerUid: ((((cs.data() || {}).employers) || {})[p.employerId] || {}).uid || '', uid: me.uid, queue: nextNo,
       name: me.name, no: me.no, dept: me.dept || '', createdAt: serverTimestamp() };
     tx.update(pref, { nextNo, lastJoin: bid });
     tx.set(doc(db, 'bookings', bid), data);
@@ -960,7 +982,7 @@ async function saveEmployer(id, it) {
   }
   const eid = id || newId();
   const batch = writeBatch(db);
-  batch.set(doc(db, 'employers', eid), pub);
+  batch.set(catRef(), { employers: { [eid]: pub } }, { merge: true });
   batch.set(doc(db, 'employerPriv', eid), priv);
   if (id && cur.uid !== pub.uid) A.bookings.filter(b => b.employerId === id).forEach(b => batch.update(doc(db, 'bookings', b.id), { employerUid: pub.uid }));
   await batch.commit();
@@ -980,7 +1002,7 @@ function bindAdmin() {
   on('p-save', () => act(() => saveProgram(edId('program'), { date: v('p-date'), roomId: v('p-room'), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), cap: v('p-cap') }), 'savedProgram'));
   on('r-save', () => act(async () => {
     if (!v('r-name').trim()) throw { code: 'errRoomName' };
-    await setDoc(doc(db, 'rooms', edId('rooms') || newId()), { name: v('r-name').trim(), note: v('r-note').trim() });
+    await setDoc(catRef(), { rooms: { [edId('rooms') || newId()]: { name: v('r-name').trim(), note: v('r-note').trim() } } }, { merge: true });
   }, 'savedRoom'));
   on('r-bulk-go', () => {
     const lines = v('r-bulk').split(/\r?\n/).map(l => l.split(/\t|;/)).map(p => ({ name: (p[0] || '').trim(), note: p.slice(1).join(' ').trim() }))
@@ -988,22 +1010,22 @@ function bindAdmin() {
     const have = new Set(P.rooms.map(r => r.name.toLowerCase()));
     const add = lines.filter(r => !have.has(r.name.toLowerCase()) && (have.add(r.name.toLowerCase()), true));
     if (!add.length) return toast(t('bulkNone'), true);
-    act(async () => { const bt = writeBatch(db); add.forEach(r => bt.set(doc(db, 'rooms', newId()), r)); await bt.commit(); toast(t('bulkDone', { n: add.length })); });
+    act(async () => { const rooms = {}; add.forEach(r => rooms[newId()] = r); await setDoc(catRef(), { rooms }, { merge: true }); toast(t('bulkDone', { n: add.length })); });
   });
   on('m-save', () => act(() => saveEmployer(edId('employers'), { company: v('m-company').trim(), name: v('m-name').trim(), email: v('m-email'), code: v('m-code') }), 'savedEmp'));
   on('m-reset', async () => { try { await sendPasswordResetEmail(auth, (A.priv[edId('employers')] || {}).email); toast(t('resetSent')); } catch (e) { toast(errText(e), true); } });
-  on('st-save', () => act(() => setDoc(doc(db, 'settings', 'main'), { title: v('st-title').trim() }, { merge: true }), 'savedSettings'));
+  on('st-save', () => act(() => setDoc(catRef(), { title: v('st-title').trim() }, { merge: true }), 'savedSettings'));
   on('b-csv', exportCsv);
   $app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [tt, id] = b.dataset.edit.split(':'); editing = { t: tt, id }; drawAdmin(); window.scrollTo(0, 0); });
   $app.querySelectorAll('[data-delroom]').forEach(b => b.onclick = async () => {
     const id = b.dataset.delroom;
     if (P.program.some(p => p.roomId === id)) return toast(t('errRoomInUse'), true);
-    if (await confirmBox(t('delRoomT'), esc(t('delRoomQ')), t('del'))) act(() => deleteDoc(doc(db, 'rooms', id)));
+    if (await confirmBox(t('delRoomT'), esc(t('delRoomQ')), t('del'))) act(() => updateDoc(catRef(), { ['rooms.' + id]: deleteField() }));
   });
   $app.querySelectorAll('[data-delemp]').forEach(b => b.onclick = async () => {
     const id = b.dataset.delemp;
     if (P.program.some(p => p.employerId === id)) return toast(t('errEmpInUse'), true);
-    if (await confirmBox(t('delEmpT'), esc(t('delEmpQ')), t('del'))) act(async () => { const bt = writeBatch(db); bt.delete(doc(db, 'employers', id)); bt.delete(doc(db, 'employerPriv', id)); await bt.commit(); });
+    if (await confirmBox(t('delEmpT'), esc(t('delEmpQ')), t('del'))) act(async () => { const bt = writeBatch(db); bt.update(catRef(), { ['employers.' + id]: deleteField() }); bt.delete(doc(db, 'employerPriv', id)); await bt.commit(); });
   });
   $app.querySelectorAll('[data-delbook]').forEach(b => b.onclick = async () => {
     if (await confirmBox(t('cancelTitle'), esc(t('delBookQ')), t('cancelOk'))) act(() => cancelBooking(b.dataset.delbook), 'cancelled');

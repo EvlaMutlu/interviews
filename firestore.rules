@@ -11,6 +11,11 @@ service cloud.firestore {
     function bookingPath(bid) { return /databases/$(database)/documents/bookings/$(bid); }
     function programPath(pid) { return /databases/$(database)/documents/program/$(pid); }
 
+    function catalog() { return get(/databases/$(database)/documents/public/catalog).data; }
+
+    // Başlık, odalar ve işverenler tek belgede (public/catalog)
+    match /public/{id}    { allow read: if true; allow write: if isAdmin(); }
+    // Eski sürümden kalan koleksiyonlar (yalnızca taşıma için)
     match /settings/{id}  { allow read: if true; allow write: if isAdmin(); }
     match /rooms/{id}     { allow read: if true; allow write: if isAdmin(); }
     match /employers/{id} { allow read: if true; allow write: if isAdmin(); }
@@ -18,7 +23,7 @@ service cloud.firestore {
     // İşverenin e-postası ve giriş kodu: yalnızca yönetici ve işverenin kendisi görür
     match /employerPriv/{id} {
       allow read: if isAdmin() || (request.auth != null &&
-        get(/databases/$(database)/documents/employers/$(id)).data.uid == request.auth.uid);
+        catalog().employers[id].uid == request.auth.uid);
       allow write: if isAdmin();
     }
 
@@ -90,7 +95,7 @@ service cloud.firestore {
       let b = request.resource.data;
       let p = get(programPath(b.pid)).data;
       let pa = getAfter(programPath(b.pid)).data;
-      let e = get(/databases/$(database)/documents/employers/$(p.employerId)).data;
+      let e = catalog().employers[p.employerId];
       let st = get(/databases/$(database)/documents/students/$(request.auth.uid)).data;
       return request.auth != null
         && b.keys().hasOnly(['pid', 'employerId', 'employerUid', 'uid', 'queue', 'name', 'no', 'dept', 'createdAt'])
