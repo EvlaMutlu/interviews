@@ -6,7 +6,7 @@ service cloud.firestore {
 
     // Yönetici e-postaları (Authentication'da hesabı olan)
     function isAdmin() {
-      return request.auth != null && request.auth.token.email in ['eevlamutlu@gmail.com'];
+      return request.auth != null && request.auth.token.email in ['eevlamutlu@gmail.com', 'yonetici@interviews.local'];
     }
     function bookingPath(bid) { return /databases/$(database)/documents/bookings/$(bid); }
     function programPath(pid) { return /databases/$(database)/documents/program/$(pid); }

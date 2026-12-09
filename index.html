@@ -104,7 +104,9 @@ const firebaseConfig = {
   appId: "1:648896269967:web:64da23f8155bf2d487eafa"
 };
 /* Yönetici e-postaları (firestore.rules dosyasındaki liste ile aynı olmalı) */
-const ADMIN_EMAILS = ['eevlamutlu@gmail.com'];
+const ADMIN_EMAILS = ['eevlamutlu@gmail.com', 'yonetici@interviews.local'];
+/* Ortak yönetici hesabı: girişte "yonetici" yazmak yeterli, alan adı otomatik eklenir */
+const ADMIN_DOMAIN = '@interviews.local';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, connectAuthEmulator }
@@ -187,7 +189,13 @@ const I18N = {
     code6: 'Giriş kodu (en az 6 karakter, boşsa otomatik)',
     thEmailCol: 'E-posta',
     codeAsPass: 'Giriş kodu',
-    live: 'Canlı'
+    live: 'Canlı',
+    userOrEmail: 'Kullanıcı adı veya e-posta',
+    bulkRooms: 'Toplu oda ekle',
+    bulkHint: 'Excel\'den kopyalayıp yapıştırın: her satırda oda adı, sekme, not. Aynı adda oda varsa atlanır.',
+    bulkAdd: 'Listeyi ekle',
+    bulkNone: 'Eklenecek yeni oda bulunamadı.',
+    bulkDone: '{n} oda eklendi.'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -261,7 +269,13 @@ const I18N = {
     code6: 'Access code (at least 6 characters, generated if blank)',
     thEmailCol: 'Email',
     codeAsPass: 'Access code',
-    live: 'Live'
+    live: 'Live',
+    userOrEmail: 'Username or email',
+    bulkRooms: 'Add rooms in bulk',
+    bulkHint: 'Copy from Excel and paste: room name, tab, note on each line. Rooms with an existing name are skipped.',
+    bulkAdd: 'Add list',
+    bulkNone: 'No new rooms to add.',
+    bulkDone: '{n} rooms added.'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -335,7 +349,13 @@ const I18N = {
     code6: 'Код доступа (не менее 6 символов; если пусто — создаётся автоматически)',
     thEmailCol: 'Эл. почта',
     codeAsPass: 'Код доступа',
-    live: 'Онлайн'
+    live: 'Онлайн',
+    userOrEmail: 'Имя пользователя или эл. почта',
+    bulkRooms: 'Добавить комнаты списком',
+    bulkHint: 'Скопируйте из Excel и вставьте: в каждой строке название комнаты, табуляция, примечание. Комнаты с уже существующим названием пропускаются.',
+    bulkAdd: 'Добавить список',
+    bulkNone: 'Новых комнат для добавления нет.',
+    bulkDone: 'Добавлено комнат: {n}.'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -616,14 +636,15 @@ async function cancelBooking(bid) {
 /* ================= GİRİŞ FORMU (işveren ve yönetici) ================= */
 function loginForm(titleKey, passKey, hintKey) {
   return `<div class="card" style="max-width:440px;margin:20px auto"><h2>${t(titleKey)}</h2>
-    <label>${t('email')}</label><input id="l-email" type="email" autocomplete="username">
+    <label>${t(titleKey === 'adminLogin' ? 'userOrEmail' : 'email')}</label><input id="l-email" type="${titleKey === 'adminLogin' ? 'text' : 'email'}" autocomplete="username" autocapitalize="off">
     <div class="mt"><label>${t(passKey)}</label><input id="l-pass" type="password" autocomplete="current-password"></div>
     ${hintKey ? `<div class="muted small mt">${t(hintKey)}</div>` : ''}
     <div class="row mt"><button class="btn" id="l-go">${t('login')}</button></div></div>`;
 }
 function bindLogin() {
   const go = async () => {
-    const em = document.getElementById('l-email').value.trim(), pw = document.getElementById('l-pass').value;
+    let em = document.getElementById('l-email').value.trim(); const pw = document.getElementById('l-pass').value;
+    if (em && !em.includes('@')) em = em.toLowerCase() + ADMIN_DOMAIN;
     busy(1);
     try { await signInWithEmailAndPassword(auth, em, pw); } catch (e) { toast(errText(e), true); }
     busy(0);
@@ -716,6 +737,9 @@ function admRooms() {
     <div><label>${t('roomName')}</label><input id="r-name" value="${esc(ed.name || '')}" placeholder="${esc(t('roomPh'))}"></div>
     <div><label>${t('note')}</label><input id="r-note" value="${esc(ed.note || '')}"></div></div>
     <div class="row mt"><button class="btn" id="r-save">${ed.id ? t('update') : t('add')}</button>${ed.id ? `<button class="btn ghost" id="x-cancel">${t('back')}</button>` : ''}</div></div>`;
+  h += `<div class="card noprint"><h2>${t('bulkRooms')}</h2><div class="muted small" style="margin-bottom:8px">${t('bulkHint')}</div>
+    <textarea id="r-bulk" rows="5" style="width:100%;padding:9px 10px;border:1px solid #cfd4dc;border-radius:8px;font:inherit"></textarea>
+    <div class="row mt"><button class="btn ghost" id="r-bulk-go">${t('bulkAdd')}</button></div></div>`;
   h += `<div class="card"><h2>${t('rooms', { n: P.rooms.length })}</h2>`;
   if (!P.rooms.length) return h + `<div class="empty">${t('noRooms')}</div></div>`;
   h += `<div style="overflow-x:auto"><table><tr><th>${t('room')}</th><th>${t('note')}</th><th>${t('thAssigned')}</th><th></th></tr>`;
@@ -837,6 +861,14 @@ function bindAdmin() {
     if (!v('r-name').trim()) throw { code: 'errRoomName' };
     await setDoc(doc(db, 'rooms', edId('rooms') || newId()), { name: v('r-name').trim(), note: v('r-note').trim() });
   }, 'savedRoom'));
+  on('r-bulk-go', () => {
+    const lines = v('r-bulk').split(/\r?\n/).map(l => l.split(/\t|;/)).map(p => ({ name: (p[0] || '').trim(), note: p.slice(1).join(' ').trim() }))
+      .filter(r => r.name && !/^(name|oda|oda adı|room)$/i.test(r.name));
+    const have = new Set(P.rooms.map(r => r.name.toLowerCase()));
+    const add = lines.filter(r => !have.has(r.name.toLowerCase()) && (have.add(r.name.toLowerCase()), true));
+    if (!add.length) return toast(t('bulkNone'), true);
+    act(async () => { const bt = writeBatch(db); add.forEach(r => bt.set(doc(db, 'rooms', newId()), r)); await bt.commit(); toast(t('bulkDone', { n: add.length })); });
+  });
   on('m-save', () => act(() => saveEmployer(edId('employers'), { company: v('m-company').trim(), name: v('m-name').trim(), email: v('m-email'), code: v('m-code') }), 'savedEmp'));
   on('m-reset', async () => { try { await sendPasswordResetEmail(auth, (A.priv[edId('employers')] || {}).email); toast(t('resetSent')); } catch (e) { toast(errText(e), true); } });
   on('st-save', () => act(() => setDoc(doc(db, 'settings', 'main'), { title: v('st-title').trim() }, { merge: true }), 'savedSettings'));

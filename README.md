@@ -22,7 +22,9 @@ Adres: **https://evlamutlu.github.io/interviews/**  ·  Diller: TR / EN / RU
 1. **Firestore Database** → Create database → production mode.
 2. **Firestore Database → Rules** → `firestore.rules` dosyasının tamamını yapıştır → **Publish**.
 3. **Authentication → Sign-in method** → Email/Password → Enable.
-4. **Authentication → Users → Add user** → yönetici e-postası ve şifresi.
+4. **Authentication → Users → Add user** → yönetici hesapları:
+   - `eevlamutlu@gmail.com`
+   - ortak hesap `yonetici@interviews.local` (sitede kullanıcı adı olarak sadece `yonetici` yazılır)
 
 Yönetici e-postasını değiştirmek için hem `firestore.rules` içindeki `isAdmin()` listesini hem `index.html` içindeki `ADMIN_EMAILS` listesini güncelleyin.
 
