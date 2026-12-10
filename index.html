@@ -215,7 +215,11 @@ const I18N = {
     loginToBook: 'Sıra almak, randevunuzu değiştirmek veya iptal etmek için giriş yapın ya da kayıt olun.',
     other: 'Diğer',
     otherPlace: 'Yer (Diğer seçildiyse)',
-    errOther: '"Diğer" seçildiğinde görüşme yerini yazın.'
+    errOther: '"Diğer" seçildiğinde görüşme yerini yazın.',
+    pinLabel: 'Şifre (4 karakter)',
+    pinNew: 'Şifre * (4 karakter, harf veya rakam)',
+    errPin: 'Şifre tam 4 karakter olmalı ve yalnızca harf veya rakam içermeli.',
+    privacyNote: 'Not: Ad soyad, öğrenci numarası ve bölüm bilgileriniz, sıra aldığınız işveren kurumlar tarafından görülecektir.'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -315,7 +319,11 @@ const I18N = {
     loginToBook: 'Log in or sign up to get a queue number, change or cancel your appointments.',
     other: 'Other',
     otherPlace: 'Location (if Other)',
-    errOther: 'When "Other" is selected, enter the interview location.'
+    errOther: 'When "Other" is selected, enter the interview location.',
+    pinLabel: 'Password (4 characters)',
+    pinNew: 'Password * (4 characters, letters or digits)',
+    errPin: 'The password must be exactly 4 characters, letters or digits only.',
+    privacyNote: 'Note: Your name, student ID and department will be visible to the employers whose queues you join.'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -415,7 +423,11 @@ const I18N = {
     loginToBook: 'Чтобы встать в очередь, изменить или отменить запись, войдите или зарегистрируйтесь.',
     other: 'Другое',
     otherPlace: 'Место (если «Другое»)',
-    errOther: 'Если выбрано «Другое», укажите место собеседования.'
+    errOther: 'Если выбрано «Другое», укажите место собеседования.',
+    pinLabel: 'Пароль (4 символа)',
+    pinNew: 'Пароль * (4 символа, буквы или цифры)',
+    errPin: 'Пароль должен состоять ровно из 4 символов: только буквы или цифры.',
+    privacyNote: 'Примечание: ваши имя, номер студента и специальность увидят работодатели, в очередь к которым вы записались.'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -600,6 +612,9 @@ function liveRedraw() { preserve(draw); }
 const ST = { profile: null, bookings: [], unsub: null };   // profile: null = yükleniyor/yok, false = öğrenci değil
 let stuDate = 'all', stuSearch = '', changing = null, authTab = 'login', registering = false;
 const NO_RE = /^[A-Za-z0-9]{1,30}$/;
+/* Öğrenci şifresi 4 karakter (harf/rakam). Firebase en az 6 karakter istediği için arka planda sabit bir ek eklenir. */
+const PIN_RE = /^[A-Za-z0-9]{4}$/;
+const pinToPass = pin => pin.length === 4 ? pin + '#igg' : pin;
 
 async function startStudent() {
   const uid = user.uid;
@@ -620,7 +635,7 @@ function studentAuthCard() {
   if (user && ST.profile === false && !registering) h += `<div class="demo">${t('errNotStudent')}</div>`;
   if (tab === 'login') {
     h += `<label>${t('email')}</label><input id="sl-email" type="email" autocomplete="username" autocapitalize="off">
-      <div class="mt"><label>${t('password')}</label><input id="sl-pass" type="password" autocomplete="current-password"></div>
+      <div class="mt"><label>${t('pinLabel')}</label><input id="sl-pass" type="password" autocomplete="current-password" autocapitalize="off"></div>
       <div class="row mt"><button class="btn" id="sl-go">${t('login')}</button><button class="btn ghost sm right" id="sl-forgot">${t('forgot')}</button></div>`;
   } else {
     h += `<div class="grid">
@@ -628,7 +643,8 @@ function studentAuthCard() {
       <div><label>${t('studentNo')}</label><input id="sr-no" inputmode="numeric"></div>
       <div><label>${t('dept')}</label><input id="sr-dept"></div>
       <div><label>${t('email')} *</label><input id="sr-email" type="email" autocomplete="email" autocapitalize="off"></div>
-      <div><label>${t('passwordMin')}</label><input id="sr-pass" type="password" autocomplete="new-password"></div></div>
+      <div><label>${t('pinNew')}</label><input id="sr-pass" type="password" maxlength="4" autocomplete="new-password" autocapitalize="off"></div></div>
+      <div class="demo mt" style="margin-bottom:0">${t('privacyNote')}</div>
       <div class="row mt"><button class="btn" id="sr-go">${t('register')}</button></div>`;
   }
   return h + `</div>`;
@@ -639,7 +655,7 @@ function bindStudentAuth() {
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
   const login = async () => {
     busy(1);
-    try { if (user) await signOut(auth); await signInWithEmailAndPassword(auth, val('sl-email').trim(), val('sl-pass')); }
+    try { if (user) await signOut(auth); await signInWithEmailAndPassword(auth, val('sl-email').trim(), pinToPass(val('sl-pass'))); }
     catch (e) { toast(errText(e), true); }
     busy(0);
   };
@@ -655,13 +671,13 @@ function bindStudentAuth() {
     if (!r.name || !r.no) return toast(t('needInfo'), true);
     if (!NO_RE.test(r.no)) return toast(t('errNoFormat'), true);
     if (!/^\S+@\S+\.\S+$/.test(r.email)) return toast(t('errEmailReq'), true);
-    if (r.pass.length < 6) return toast(t('errCodeShort'), true);
+    if (!PIN_RE.test(r.pass)) return toast(t('errPin'), true);
     busy(1); registering = true;
     try {
       const taken = await getDoc(doc(db, 'studentNos', r.no)).then(s => s.exists()).catch(() => false);
       if (taken) throw { code: 'errNoTaken' };
       if (user) await signOut(auth);
-      const cred = await createUserWithEmailAndPassword(auth, r.email, r.pass);
+      const cred = await createUserWithEmailAndPassword(auth, r.email, pinToPass(r.pass));
       try {
         const bt = writeBatch(db);
         bt.set(doc(db, 'students', cred.user.uid), { name: r.name, no: r.no, dept: r.dept });
@@ -765,7 +781,7 @@ function drawStudent() {
       } catch (err) { toast(errText(err), true); }
       busy(0); return liveRedraw();
     }
-    if (!await confirmBox(t('confirmTitle'), info + `<p class="muted small">${esc(me.name)} · ${esc(me.no)}</p>`, t('book'))) return;
+    if (!await confirmBox(t('confirmTitle'), info + `<p class="muted small">${esc(me.name)} · ${esc(me.no)}</p><p class="muted small">${t('privacyNote')}</p>`, t('book'))) return;
     busy(1);
     try { const nb = await joinQueue(p.id, me); toast(t('bookedNo', { n: nb.queue })); }
     catch (err) { toast(errText(err), true); }
