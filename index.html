@@ -61,6 +61,7 @@
   .modal h3{margin:0 0 10px}
   .right{margin-left:auto}
   .langs button{padding:8px 10px;font-size:13px}
+  tr.free-room td{background:#fafbfc}
   .chk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--ink);cursor:pointer;margin:0}
   .chk input{width:auto;margin:0}
   .pill.tp{background:#f3ecfb;color:#5b2f91;font-size:12px}
@@ -235,7 +236,10 @@ const I18N = {
     errCodeFormat: 'Giriş kodu 6–20 karakter olmalı ve yalnızca harf ve rakam içermeli.',
     errCodeUsed: 'Bu giriş kodu zaten kullanılıyor. Başka bir kod girin veya boş bırakın.',
     userName: 'Kullanıcı adı (Ad Soyad)',
-    forgotHint: 'Şifrenizi unutursanız organizasyon ekibine başvurun.'
+    forgotHint: 'Şifrenizi unutursanız organizasyon ekibine başvurun.',
+    unassigned: 'Atama yok',
+    assignHere: 'Ata',
+    unassignedRooms: 'Atama yapılmamış odalar'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -352,7 +356,10 @@ const I18N = {
     errCodeFormat: 'The access code must be 6–20 characters, letters and digits only.',
     errCodeUsed: 'This access code is already in use. Enter another code or leave it blank.',
     userName: 'Username (full name)',
-    forgotHint: 'If you forget your password, contact the organising team.'
+    forgotHint: 'If you forget your password, contact the organising team.',
+    unassigned: 'Not assigned',
+    assignHere: 'Assign',
+    unassignedRooms: 'Rooms without assignments'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -469,7 +476,10 @@ const I18N = {
     errCodeFormat: 'Код доступа: 6–20 символов, только буквы и цифры.',
     errCodeUsed: 'Этот код доступа уже используется. Введите другой код или оставьте поле пустым.',
     userName: 'Имя пользователя (имя и фамилия)',
-    forgotHint: 'Если вы забудете пароль, обратитесь к организационной команде.'
+    forgotHint: 'Если вы забудете пароль, обратитесь к организационной команде.',
+    unassigned: 'Не назначено',
+    assignHere: 'Назначить',
+    unassignedRooms: 'Комнаты без назначений'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -984,10 +994,19 @@ function admProgram() {
 
   const g = groupByDate(P.program);
   h += `<div class="card"><div class="row"><h2 style="margin:0">${t('schedule')}</h2><button class="btn ghost sm right noprint" onclick="window.print()">${t('print')}</button></div>`;
-  if (!P.program.length) h += `<div class="empty">${t('scheduleEmpty')}</div>`;
+  const allRooms = P.rooms.slice().sort((a, b) => cmp(a.name, b.name));
+  const freeRow = (r, d) => `<tr class="free-room"><td><b>${esc(r.name)}</b>${r.note ? `<div class="muted small">${esc(r.note)}</div>` : ''}</td><td class="free" colspan="3">${t('unassigned')}</td>
+    <td class="noprint" style="text-align:right"><button class="btn ghost sm" data-assign="${esc(r.id)}|${esc(d)}">${t('assignHere')}</button></td></tr>`;
+  if (!P.program.length) {
+    h += `<div class="empty">${t('scheduleEmpty')}</div>`;
+    if (allRooms.length) h += `<div class="day">${t('unassignedRooms')}</div><div style="overflow-x:auto"><table><tr><th>${t('room')}</th><th colspan="3"></th><th class="noprint"></th></tr>${allRooms.map(r => freeRow(r, '')).join('')}</table></div>`;
+  }
   for (const d in g) {
     h += `<div class="day">${esc(fmtDate(d))}</div><div style="overflow-x:auto"><table><tr><th>${t('room')}</th><th>${t('employer')}</th><th>${t('hours')}</th><th>${t('thFill')}</th><th class="noprint"></th></tr>`;
-    g[d].slice().sort((a, b) => cmp(roomOf(a).name, roomOf(b).name) || a.start.localeCompare(b.start)).forEach(p => {
+    const used = new Set(g[d].map(p => p.roomId));
+    const rowsD = g[d].map(p => ({ name: roomOf(p).name, start: p.start, p })).concat(allRooms.filter(r => !used.has(r.id)).map(r => ({ name: r.name, start: '', r })));
+    rowsD.sort((x, y) => cmp(x.name, y.name) || x.start.localeCompare(y.start)).forEach(({ p, r }) => {
+      if (r) { h += freeRow(r, d); return; }
       h += `<tr><td><b>${esc(roomOf(p).name)}</b></td><td>${esc(empLabel(byId(P.employers, p.employerId)))}</td><td>${esc(p.start)}–${esc(p.end)}</td>
         <td>${countOf(p)}${capOf(p) ? ' / ' + capOf(p) : ''}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="program:${esc(p.id)}">${t('edit')}</button> <button class="btn danger sm" data-delprog="${esc(p.id)}">${t('del')}</button></td></tr>`;
     });
@@ -1112,6 +1131,12 @@ function bindAdmin() {
   });
   on('st-save', () => act(() => setDoc(catRef(), { title: v('st-title').trim() }, { merge: true }), 'savedSettings'));
   on('b-csv', exportCsv);
+  $app.querySelectorAll('[data-assign]').forEach(b => b.onclick = () => {
+    const [rid, d] = b.dataset.assign.split('|');
+    editing = null; drawAdmin();
+    document.getElementById('p-room').value = rid; if (d) document.getElementById('p-date').value = d;
+    window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('p-emp').focus();
+  });
   $app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [tt, id] = b.dataset.edit.split(':'); editing = { t: tt, id }; drawAdmin(); window.scrollTo(0, 0); });
   $app.querySelectorAll('[data-delemp]').forEach(b => b.onclick = async () => {
     const id = b.dataset.delemp;
