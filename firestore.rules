@@ -33,8 +33,8 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'no', 'dept'])
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
-        && request.resource.data.dept is string && request.resource.data.dept.size() <= 100
-        && request.resource.data.no is string && request.resource.data.no.matches('^[A-Za-z0-9]{1,30}$')
+        && request.resource.data.dept is string && request.resource.data.dept.size() > 0 && request.resource.data.dept.size() <= 100
+        && request.resource.data.no is string && request.resource.data.no.matches('^[a-z0-9]{1,60}$')
         && getAfter(/databases/$(database)/documents/studentNos/$(request.resource.data.no)).data.uid == uid;
       allow update, delete: if isAdmin();
     }

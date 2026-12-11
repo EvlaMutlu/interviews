@@ -9,7 +9,7 @@ Adres: **https://evlamutlu.github.io/interviews/**  ·  Diller: TR / EN / RU
 | Rol | Ne yapar | Giriş |
 |---|---|---|
 | **Yönetici** | Odaları ve işverenleri ekler; işvereni gün, oda ve saat aralığına atar (isteğe bağlı kontenjan); tüm kayıtları görür, iptal eder, Excel'e (CSV) indirir. | Firebase'de açılan yönetici e-postası ve şifresi |
-| **Öğrenci** | Bir kez kayıt olur (ad, numara, bölüm, e-posta, şifre); işveren seçip sıra numarası alır; randevusunu değiştirir veya iptal eder. | Kendi e-postası ve şifresi (şifremi unuttum desteği var) |
+| **Öğrenci** | Bir kez kayıt olur (Ad Soyad, bölüm, 4 karakterlik şifre); işveren seçip sıra numarası alır; randevusunu değiştirir veya iptal eder. | Kullanıcı adı (Ad Soyad) ve 4 karakterlik şifre |
 | **İşveren** | Kendi görüşme listesini sıra numarasına göre canlı görür, yazdırır. | Yöneticinin verdiği giriş kodu (e-posta gerekmez) |
 
 ## Dosyalar
@@ -31,6 +31,6 @@ Yönetici e-postasını değiştirmek için hem `firestore.rules` içindeki `isA
 ## Notlar
 
 - İşveren eklenirken onun için otomatik bir giriş hesabı açılır; işveren yalnızca giriş koduyla girer. Kod yönetici ekranında görünür; değiştirmek için "Yeni giriş kodu oluştur" kullanılır (eski kod çalışmaz hale gelir).
-- Öğrenci kayıtlarını (ad, numara, bölüm) yalnızca yönetici, ilgili işveren ve öğrencinin kendisi görebilir.
-- Her öğrenci numarasıyla tek hesap açılabilir. Yanlış açılan bir hesabı silmek için: Authentication → Users'tan hesabı, Firestore'da `students` ve `studentNos` içindeki kaydı silin.
+- Öğrenci kayıtlarını (ad soyad, bölüm) yalnızca yönetici, ilgili işveren ve öğrencinin kendisi görebilir.
+- Her ad soyadla tek hesap açılabilir (büyük/küçük harf ve Türkçe karakter farkı gözetilmez). Şifresini unutan öğrencinin hesabını silmek için: Authentication → Users'tan hesabı (`adsoyad@ogrenci.interviews.local`), Firestore'da `students` ve `studentNos` içindeki kaydı silin; öğrenci yeniden kayıt olur.
 - Ücretsiz Firebase planı (Spark) bu kullanım için yeterlidir.
