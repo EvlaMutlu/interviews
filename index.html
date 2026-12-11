@@ -133,7 +133,7 @@ const I18N = {
     needInfo: 'Önce ad soyad ve öğrenci numaranızı girin.', confirmTitle: 'Randevuyu onayla', when: '{date}, {time}',
     roomLbl: 'Oda', book: 'Randevu al', booked: 'Randevunuz alındı.', back: 'Vazgeç', confirm: 'Onayla',
     empLogin: 'İşveren girişi', companyEmp: 'Firma / İşveren', choose: 'Seçin…', code: 'Giriş kodu',
-    codeHint: 'E-posta adresiniz ve giriş kodunuz organizasyon ekibi tarafından iletilir.', login: 'Giriş', pickCompany: 'Firmanızı seçin.',
+    codeHint: 'Giriş kodunuz organizasyon ekibi tarafından iletilir.', login: 'Giriş', pickCompany: 'Firmanızı seçin.',
     refresh: 'Yenile', print: 'Yazdır', logout: 'Çıkış', nBooked: '{n} öğrenci randevu aldı',
     noEmpProgram: 'Size atanmış bir görüşme programı henüz yok.', thStudent: 'Öğrenci', thNo: 'No', thDept: 'Bölüm', thEmail: 'E-posta', adminLogin: 'Yönetici girişi', password: 'Şifre',
     tabProgram: 'Program', tabRooms: 'Odalar', tabEmployers: 'İşverenler', tabBookings: 'Randevular', tabSettings: 'Ayarlar',
@@ -146,7 +146,7 @@ const I18N = {
     editRoom: 'Odayı düzenle', addRoom: 'Oda ekle', roomName: 'Oda adı', roomPh: 'Örn. A-101', note: 'Not (kat, bina…)', add: 'Ekle',
     rooms: 'Odalar ({n})', noRooms: 'Henüz oda yok.', thAssigned: 'Atanan işveren sayısı',
     editEmp: 'İşvereni düzenle', addEmp: 'İşveren ekle', companyName: 'Firma adı', contact: 'Yetkili kişi', codeAuto: 'Giriş kodu (boş bırakılırsa otomatik)',
-    empHint: 'İşveren siteye bu e-posta adresi ve giriş koduyla girer. Kodu işverene siz iletin.',
+    empHint: 'İşveren siteye yalnızca bu giriş koduyla girer. Kodu işverene siz iletin.',
     employers: 'İşverenler ({n})', noEmps: 'Henüz işveren yok.', thCompany: 'Firma', thContact: 'Yetkili', thCode: 'Giriş kodu', thProgram: 'Program', thBookings: 'Randevu',
     daysRooms: '{n} gün/oda', allBookings: 'Tüm randevular ({n})', csv: 'Excel (CSV) indir', noBookings: 'Henüz randevu yok.',
     settings: 'Ayarlar', siteTitle: 'Site başlığı', newPass: 'Yeni yönetici şifresi (değiştirmeyecekseniz boş bırakın)', save: 'Kaydet',
@@ -189,7 +189,7 @@ const I18N = {
     resetSent: 'Şifre sıfırlama e-postası gönderildi.',
     codeFixed: 'Giriş kodu sonradan değiştirilemez. İşveren şifresini unutursa sıfırlama e-postası gönderin.',
     empEmail: 'E-posta (işverenin giriş adresi)',
-    code6: 'Giriş kodu (en az 6 karakter, boşsa otomatik)',
+    code6: 'Giriş kodu (boş bırakılırsa otomatik oluşturulur)',
     thEmailCol: 'E-posta',
     codeAsPass: 'Giriş kodu',
     live: 'Canlı',
@@ -228,7 +228,12 @@ const I18N = {
     type_alumni: 'Mezunlarla İş Görüşmesi',
     typesLabel: 'Görüşme türleri (birden fazla seçilebilir)',
     thTypes: 'Görüşme türü',
-    allTypes: 'Tüm türler'
+    allTypes: 'Tüm türler',
+    newCode: 'Yeni giriş kodu oluştur',
+    newCodeQ: 'Eski kod artık çalışmayacak. Yeni kodu işverene iletmeniz gerekecek.',
+    newCodeDone: 'Yeni giriş kodu: {c}',
+    errCodeFormat: 'Giriş kodu 6–20 karakter olmalı ve yalnızca harf ve rakam içermeli.',
+    errCodeUsed: 'Bu giriş kodu zaten kullanılıyor. Başka bir kod girin veya boş bırakın.'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -243,7 +248,7 @@ const I18N = {
     needInfo: 'Please enter your full name and student ID first.', confirmTitle: 'Confirm appointment', when: '{date}, {time}',
     roomLbl: 'Room', book: 'Book', booked: 'Your appointment is booked.', back: 'Back', confirm: 'Confirm',
     empLogin: 'Employer login', companyEmp: 'Company / employer', choose: 'Select…', code: 'Access code',
-    codeHint: 'The organising team will send you your email login and access code.', login: 'Log in', pickCompany: 'Please select your company.',
+    codeHint: 'The organising team will send you your access code.', login: 'Log in', pickCompany: 'Please select your company.',
     refresh: 'Refresh', print: 'Print', logout: 'Log out', nBooked: '{n} students booked',
     noEmpProgram: 'No interview schedule has been assigned to you yet.', thStudent: 'Student', thNo: 'ID', thDept: 'Department', thEmail: 'Email', adminLogin: 'Admin login', password: 'Password',
     tabProgram: 'Schedule', tabRooms: 'Rooms', tabEmployers: 'Employers', tabBookings: 'Appointments', tabSettings: 'Settings',
@@ -256,7 +261,7 @@ const I18N = {
     editRoom: 'Edit room', addRoom: 'Add room', roomName: 'Room name', roomPh: 'e.g. A-101', note: 'Note (floor, building…)', add: 'Add',
     rooms: 'Rooms ({n})', noRooms: 'No rooms yet.', thAssigned: 'Employers assigned',
     editEmp: 'Edit employer', addEmp: 'Add employer', companyName: 'Company name', contact: 'Contact person', codeAuto: 'Access code (generated if left blank)',
-    empHint: 'The employer logs in with this email address and access code. Send the code to the employer yourself.',
+    empHint: 'The employer logs in with this access code only. Send the code to the employer yourself.',
     employers: 'Employers ({n})', noEmps: 'No employers yet.', thCompany: 'Company', thContact: 'Contact', thCode: 'Access code', thProgram: 'Schedule', thBookings: 'Bookings',
     daysRooms: '{n} day/room', allBookings: 'All appointments ({n})', csv: 'Download Excel (CSV)', noBookings: 'No appointments yet.',
     settings: 'Settings', siteTitle: 'Site title', newPass: 'New admin password (leave blank to keep the current one)', save: 'Save',
@@ -299,7 +304,7 @@ const I18N = {
     resetSent: 'Password reset email sent.',
     codeFixed: 'The access code cannot be changed later. If the employer forgets it, send a password reset email.',
     empEmail: 'Email (employer\'s login)',
-    code6: 'Access code (at least 6 characters, generated if blank)',
+    code6: 'Access code (generated if left blank)',
     thEmailCol: 'Email',
     codeAsPass: 'Access code',
     live: 'Live',
@@ -338,7 +343,12 @@ const I18N = {
     type_alumni: 'Job Interviews with Graduates',
     typesLabel: 'Interview types (select one or more)',
     thTypes: 'Interview type',
-    allTypes: 'All types'
+    allTypes: 'All types',
+    newCode: 'Generate new access code',
+    newCodeQ: 'The old code will stop working. You will need to send the new code to the employer.',
+    newCodeDone: 'New access code: {c}',
+    errCodeFormat: 'The access code must be 6–20 characters, letters and digits only.',
+    errCodeUsed: 'This access code is already in use. Enter another code or leave it blank.'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -353,7 +363,7 @@ const I18N = {
     needInfo: 'Сначала введите имя, фамилию и номер студента.', confirmTitle: 'Подтверждение записи', when: '{date}, {time}',
     roomLbl: 'Комната', book: 'Записаться', booked: 'Вы записаны.', back: 'Назад', confirm: 'Подтвердить',
     empLogin: 'Вход для работодателя', companyEmp: 'Компания / работодатель', choose: 'Выберите…', code: 'Код доступа',
-    codeHint: 'Эл. почту для входа и код доступа вам пришлёт организационная команда.', login: 'Войти', pickCompany: 'Выберите вашу компанию.',
+    codeHint: 'Код доступа вам пришлёт организационная команда.', login: 'Войти', pickCompany: 'Выберите вашу компанию.',
     refresh: 'Обновить', print: 'Печать', logout: 'Выйти', nBooked: 'Записалось студентов: {n}',
     noEmpProgram: 'Вам пока не назначено расписание собеседований.', thStudent: 'Студент', thNo: 'Номер', thDept: 'Специальность', thEmail: 'Эл. почта', adminLogin: 'Вход для администратора', password: 'Пароль',
     tabProgram: 'Расписание', tabRooms: 'Комнаты', tabEmployers: 'Работодатели', tabBookings: 'Записи', tabSettings: 'Настройки',
@@ -366,7 +376,7 @@ const I18N = {
     editRoom: 'Изменить комнату', addRoom: 'Добавить комнату', roomName: 'Название комнаты', roomPh: 'напр. A-101', note: 'Примечание (этаж, корпус…)', add: 'Добавить',
     rooms: 'Комнаты ({n})', noRooms: 'Комнат пока нет.', thAssigned: 'Назначено работодателей',
     editEmp: 'Изменить работодателя', addEmp: 'Добавить работодателя', companyName: 'Название компании', contact: 'Контактное лицо', codeAuto: 'Код доступа (если оставить пустым, создаётся автоматически)',
-    empHint: 'Работодатель входит с этой эл. почтой и кодом доступа. Передайте код работодателю сами.',
+    empHint: 'Работодатель входит только по этому коду доступа. Передайте код работодателю сами.',
     employers: 'Работодатели ({n})', noEmps: 'Работодателей пока нет.', thCompany: 'Компания', thContact: 'Контакт', thCode: 'Код доступа', thProgram: 'Расписание', thBookings: 'Записи',
     daysRooms: 'дней/комнат: {n}', allBookings: 'Все записи ({n})', csv: 'Скачать Excel (CSV)', noBookings: 'Записей пока нет.',
     settings: 'Настройки', siteTitle: 'Заголовок сайта', newPass: 'Новый пароль администратора (оставьте пустым, чтобы не менять)', save: 'Сохранить',
@@ -409,7 +419,7 @@ const I18N = {
     resetSent: 'Письмо для сброса пароля отправлено.',
     codeFixed: 'Код доступа нельзя изменить позже. Если работодатель его забудет, отправьте письмо для сброса пароля.',
     empEmail: 'Эл. почта (логин работодателя)',
-    code6: 'Код доступа (не менее 6 символов; если пусто — создаётся автоматически)',
+    code6: 'Код доступа (если пусто — создаётся автоматически)',
     thEmailCol: 'Эл. почта',
     codeAsPass: 'Код доступа',
     live: 'Онлайн',
@@ -448,7 +458,12 @@ const I18N = {
     type_alumni: 'Собеседования о работе для выпускников',
     typesLabel: 'Типы собеседований (можно выбрать несколько)',
     thTypes: 'Тип собеседования',
-    allTypes: 'Все типы'
+    allTypes: 'Все типы',
+    newCode: 'Создать новый код доступа',
+    newCodeQ: 'Старый код перестанет работать. Новый код нужно будет передать работодателю.',
+    newCodeDone: 'Новый код доступа: {c}',
+    errCodeFormat: 'Код доступа: 6–20 символов, только буквы и цифры.',
+    errCodeUsed: 'Этот код доступа уже используется. Введите другой код или оставьте поле пустым.'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -851,7 +866,32 @@ async function cancelBooking(bid) {
 }
 
 /* ================= GİRİŞ FORMU (işveren ve yönetici) ================= */
+/* İşveren hesapları e-postasızdır: giriş kodundan gizli bir hesap adı türetilir */
+const EMP_DOMAIN = '@isveren.interviews.local';
+const CODE_RE = /^[A-Za-z0-9]{6,20}$/;
+const empEmail = code => code.toLowerCase() + EMP_DOMAIN;
+const empPass = code => code.toUpperCase() + '#emp';
+function genCode() {
+  const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', used = new Set(Object.values(A.priv).map(p => String(p.code || '').toUpperCase()));
+  let c; do { c = ''; for (let i = 0; i < 6; i++) c += ch[Math.floor(Math.random() * ch.length)]; } while (used.has(c));
+  return c;
+}
+async function createEmpAccount(code) {
+  /* İşverenin giriş hesabını, yöneticinin oturumunu kapatmadan ikinci bir bağlantıyla oluştur */
+  const sec = initializeApp(firebaseConfig, 'sec' + Date.now());
+  const secAuth = getAuth(sec);
+  if (window.__EMU__) connectAuthEmulator(secAuth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  let cred;
+  try { cred = await createUserWithEmailAndPassword(secAuth, empEmail(code), empPass(code)); }
+  catch (e) { if (/email-already-in-use/.test(e.code || '')) throw { code: 'errCodeUsed' }; throw e; }
+  try { await signOut(secAuth); } catch (e) {}
+  return cred.user.uid;
+}
 function loginForm(titleKey, passKey, hintKey) {
+  if (titleKey === 'empLogin') return `<div class="card" style="max-width:440px;margin:20px auto"><h2>${t(titleKey)}</h2>
+    <label>${t('codeAsPass')}</label><input id="l-pass" type="password" autocomplete="current-password" autocapitalize="characters">
+    <div class="muted small mt">${t('codeHint')}</div>
+    <div class="row mt"><button class="btn" id="l-go">${t('login')}</button></div></div>`;
   return `<div class="card" style="max-width:440px;margin:20px auto"><h2>${t(titleKey)}</h2>
     <label>${t(titleKey === 'adminLogin' ? 'userOrEmail' : 'email')}</label><input id="l-email" type="${titleKey === 'adminLogin' ? 'text' : 'email'}" autocomplete="username" autocapitalize="off">
     <div class="mt"><label>${t(passKey)}</label><input id="l-pass" type="password" autocomplete="current-password"></div>
@@ -860,8 +900,10 @@ function loginForm(titleKey, passKey, hintKey) {
 }
 function bindLogin() {
   const go = async () => {
-    let em = document.getElementById('l-email').value.trim(); const pw = document.getElementById('l-pass').value;
-    if (em && !em.includes('@')) em = em.toLowerCase() + ADMIN_DOMAIN;
+    const emEl = document.getElementById('l-email');
+    let em = emEl ? emEl.value.trim() : ''; let pw = document.getElementById('l-pass').value;
+    if (!emEl) { const code = pw.trim(); em = empEmail(code); pw = empPass(code); }   /* işveren: yalnızca kod */
+    else if (em && !em.includes('@')) em = em.toLowerCase() + ADMIN_DOMAIN;
     busy(1);
     try { await signInWithEmailAndPassword(auth, em, pw); } catch (e) { toast(errText(e), true); }
     busy(0);
@@ -955,18 +997,17 @@ function admEmployers() {
   let h = `<div class="card"><h2>${ed.id ? t('editEmp') : t('addEmp')}</h2><div class="grid">
     <div><label>${t('companyName')}</label><input id="m-company" value="${esc(ed.company || '')}"></div>
     <div><label>${t('contact')}</label><input id="m-name" value="${esc(ed.name || '')}"></div>
-    <div><label>${t('empEmail')}</label><input id="m-email" type="email" value="${esc(edPriv.email || '')}" ${ed.id && ed.uid ? 'disabled' : ''}></div>
-    ${ed.id && ed.uid ? '' : `<div><label>${t('code6')}</label><input id="m-code" value=""></div>`}</div>
+    ${ed.id && ed.uid ? `<div><label>${t('thCode')}</label><input value="${esc(edPriv.code || '')}" disabled></div>` : `<div><label>${t('code6')}</label><input id="m-code" value="" autocapitalize="characters"></div>`}</div>
     <div class="mt"><label>${t('typesLabel')}</label><div class="chips" style="margin:6px 0 0">${TYPES.map(k => `<label class="chk"><input type="checkbox" class="m-type" value="${k}" ${(ed.types || []).includes(k) ? 'checked' : ''}> ${esc(typeLabel(k))}</label>`).join('')}</div></div>
     <div class="row mt"><button class="btn" id="m-save">${ed.id ? t('update') : t('add')}</button>${ed.id ? `<button class="btn ghost" id="x-cancel">${t('back')}</button>` : ''}
-    ${ed.id && edPriv.email ? `<button class="btn ghost" id="m-reset">${t('resetMail')}</button>` : ''}</div>
-    <div class="muted small mt">${t('empHint')} ${ed.id && ed.uid ? t('codeFixed') : ''}</div></div>`;
+    ${ed.id && ed.uid ? `<button class="btn ghost" id="m-newcode">${t('newCode')}</button>` : ''}</div>
+    <div class="muted small mt">${t('empHint')}</div></div>`;
   h += `<div class="card"><h2>${t('employers', { n: P.employers.length })}</h2>`;
   if (!P.employers.length) return h + `<div class="empty">${t('noEmps')}</div></div>`;
-  h += `<div style="overflow-x:auto"><table><tr><th>${t('thCompany')}</th><th>${t('thTypes')}</th><th>${t('thContact')}</th><th>${t('thEmailCol')}</th><th>${t('thCode')}</th><th>${t('thProgram')}</th><th>${t('thBookings')}</th><th></th></tr>`;
+  h += `<div style="overflow-x:auto"><table><tr><th>${t('thCompany')}</th><th>${t('thTypes')}</th><th>${t('thContact')}</th><th>${t('thCode')}</th><th>${t('thProgram')}</th><th>${t('thBookings')}</th><th></th></tr>`;
   P.employers.slice().sort((a, b) => cmp(empLabel(a), empLabel(b))).forEach(e => {
     const pv = A.priv[e.id] || {};
-    h += `<tr><td><b>${esc(e.company)}</b></td><td>${typeBadges(e)}</td><td>${esc(e.name)}</td><td>${esc(pv.email)}</td><td>${pv.code ? `<span class="code">${esc(pv.code)}</span>` : ''}</td><td>${t('daysRooms', { n: P.program.filter(p => p.employerId === e.id).length })}</td>
+    h += `<tr><td><b>${esc(e.company)}</b></td><td>${typeBadges(e)}</td><td>${esc(e.name)}</td><td>${pv.code ? `<span class="code">${esc(pv.code)}</span>` : ''}</td><td>${t('daysRooms', { n: P.program.filter(p => p.employerId === e.id).length })}</td>
       <td>${A.bookings.filter(b => b.employerId === e.id).length}</td>
       <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="employers:${esc(e.id)}">${t('edit')}</button> <button class="btn danger sm" data-delemp="${esc(e.id)}">${t('del')}</button></td></tr>`;
   });
@@ -1021,22 +1062,10 @@ async function saveEmployer(id, it) {
   const pub = { company: it.company, name: it.name, uid: cur.uid || '', types: (it.types || []).filter(k => TYPES.includes(k)) };
   let priv = id ? { ...(A.priv[id] || {}) } : {};
   if (!cur.uid) {
-    const email = (it.email || '').trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(email)) throw { code: 'errEmailReq' };
-    const code = (it.code || '').trim() || String(Math.floor(100000 + Math.random() * 900000));
-    if (code.length < 6) throw { code: 'errCodeShort' };
-    /* İşverenin giriş hesabını, yöneticinin oturumunu kapatmadan ikinci bir bağlantıyla oluştur */
-    const sec = initializeApp(firebaseConfig, 'sec' + Date.now());
-    const secAuth = getAuth(sec);
-    if (window.__EMU__) connectAuthEmulator(secAuth, 'http://127.0.0.1:9099', { disableWarnings: true });
-    let cred;
-    try { cred = await createUserWithEmailAndPassword(secAuth, email, code); }
-    catch (e) {
-      if (!/email-already-in-use/.test(e.code || '')) throw e;
-      try { cred = await signInWithEmailAndPassword(secAuth, email, code); } catch (x) { throw { code: 'errEmailInUse' }; }
-    }
-    pub.uid = cred.user.uid; priv = { email, code };
-    try { await signOut(secAuth); } catch (e) {}
+    const code = ((it.code || '').trim() || genCode()).toUpperCase();
+    if (!CODE_RE.test(code)) throw { code: 'errCodeFormat' };
+    if (Object.entries(A.priv).some(([k, p]) => k !== id && String(p.code || '').toUpperCase() === code)) throw { code: 'errCodeUsed' };
+    pub.uid = await createEmpAccount(code); priv = { code };
   }
   const eid = id || newId();
   const batch = writeBatch(db);
@@ -1060,8 +1089,22 @@ function bindAdmin() {
   const pr = document.getElementById('p-room');
   if (pr) pr.onchange = () => { document.getElementById('p-other-wrap').style.display = pr.value === OTHER ? '' : 'none'; if (pr.value === OTHER) document.getElementById('p-other').focus(); };
   on('p-save', () => act(() => saveProgram(edId('program'), { date: v('p-date'), roomId: v('p-room'), roomOther: v('p-other').trim(), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), cap: v('p-cap') }), 'savedProgram'));
-  on('m-save', () => act(() => saveEmployer(edId('employers'), { company: v('m-company').trim(), name: v('m-name').trim(), email: v('m-email'), code: v('m-code'), types: [...$app.querySelectorAll('.m-type:checked')].map(x => x.value) }), 'savedEmp'));
-  on('m-reset', async () => { try { await sendPasswordResetEmail(auth, (A.priv[edId('employers')] || {}).email); toast(t('resetSent')); } catch (e) { toast(errText(e), true); } });
+  on('m-save', () => act(() => saveEmployer(edId('employers'), { company: v('m-company').trim(), name: v('m-name').trim(), code: v('m-code'), types: [...$app.querySelectorAll('.m-type:checked')].map(x => x.value) }), 'savedEmp'));
+  on('m-newcode', async () => {
+    const id = edId('employers');
+    if (!await confirmBox(t('newCode'), esc(t('newCodeQ')), t('newCode'))) return;
+    let code;
+    act(async () => {
+      code = genCode();
+      const uid = await createEmpAccount(code);
+      const bt = writeBatch(db);
+      bt.set(catRef(), { employers: { [id]: { uid } } }, { merge: true });
+      bt.set(doc(db, 'employerPriv', id), { code });
+      A.bookings.filter(b => b.employerId === id).forEach(b => bt.update(doc(db, 'bookings', b.id), { employerUid: uid }));
+      await bt.commit();
+      toast(t('newCodeDone', { c: code }));
+    });
+  });
   on('st-save', () => act(() => setDoc(catRef(), { title: v('st-title').trim() }, { merge: true }), 'savedSettings'));
   on('b-csv', exportCsv);
   $app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [tt, id] = b.dataset.edit.split(':'); editing = { t: tt, id }; drawAdmin(); window.scrollTo(0, 0); });
