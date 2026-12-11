@@ -239,7 +239,12 @@ const I18N = {
     forgotHint: 'Şifrenizi unutursanız organizasyon ekibine başvurun.',
     unassigned: 'Atama yok',
     assignHere: 'Ata',
-    unassignedRooms: 'Atama yapılmamış odalar'
+    unassignedRooms: 'Atama yapılmamış odalar',
+    bulkEmp: 'Toplu işveren ekle',
+    bulkEmpHint: 'Excel’den kopyalayıp yapıştırın: her satırda firma adı, sekme, yetkili kişi. Her satır ayrı bir işveren olur ve kendi giriş kodunu alır. Aynı firma ve kişi zaten varsa atlanır.',
+    bulkEmpNone: 'Eklenecek yeni işveren bulunamadı.',
+    bulkEmpDone: '{n} işveren eklendi.',
+    bulkEmpFail: '{n} satır eklenemedi, tekrar deneyin.'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -359,7 +364,12 @@ const I18N = {
     forgotHint: 'If you forget your password, contact the organising team.',
     unassigned: 'Not assigned',
     assignHere: 'Assign',
-    unassignedRooms: 'Rooms without assignments'
+    unassignedRooms: 'Rooms without assignments',
+    bulkEmp: 'Add employers in bulk',
+    bulkEmpHint: 'Copy from Excel and paste: company name, tab, contact person on each line. Each line becomes a separate employer with its own access code. Existing company + person pairs are skipped.',
+    bulkEmpNone: 'No new employers to add.',
+    bulkEmpDone: '{n} employers added.',
+    bulkEmpFail: '{n} lines could not be added, please try again.'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -479,7 +489,12 @@ const I18N = {
     forgotHint: 'Если вы забудете пароль, обратитесь к организационной команде.',
     unassigned: 'Не назначено',
     assignHere: 'Назначить',
-    unassignedRooms: 'Комнаты без назначений'
+    unassignedRooms: 'Комнаты без назначений',
+    bulkEmp: 'Добавить работодателей списком',
+    bulkEmpHint: 'Скопируйте из Excel и вставьте: в каждой строке название компании, табуляция, контактное лицо. Каждая строка станет отдельным работодателем со своим кодом доступа. Уже существующие пары «компания + лицо» пропускаются.',
+    bulkEmpNone: 'Новых работодателей для добавления нет.',
+    bulkEmpDone: 'Добавлено работодателей: {n}.',
+    bulkEmpFail: 'Не удалось добавить строк: {n}. Попробуйте ещё раз.'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -886,9 +901,11 @@ const EMP_DOMAIN = '@isveren.interviews.local';
 const CODE_RE = /^[A-Za-z0-9]{6,20}$/;
 const empEmail = code => code.toLowerCase() + EMP_DOMAIN;
 const empPass = code => code.toUpperCase() + '#emp';
+const issuedCodes = new Set();   /* bu oturumda verilen kodlar (liste henüz güncellenmemiş olabilir) */
 function genCode() {
-  const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', used = new Set(Object.values(A.priv).map(p => String(p.code || '').toUpperCase()));
+  const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', used = new Set([...Object.values(A.priv).map(p => String(p.code || '').toUpperCase()), ...issuedCodes]);
   let c; do { c = ''; for (let i = 0; i < 6; i++) c += ch[Math.floor(Math.random() * ch.length)]; } while (used.has(c));
+  issuedCodes.add(c);
   return c;
 }
 async function createEmpAccount(code) {
@@ -1026,6 +1043,10 @@ function admEmployers() {
     <div class="row mt"><button class="btn" id="m-save">${ed.id ? t('update') : t('add')}</button>${ed.id ? `<button class="btn ghost" id="x-cancel">${t('back')}</button>` : ''}
     ${ed.id && ed.uid ? `<button class="btn ghost" id="m-newcode">${t('newCode')}</button>` : ''}</div>
     <div class="muted small mt">${t('empHint')}</div></div>`;
+  if (!ed.id) h += `<div class="card noprint"><h2>${t('bulkEmp')}</h2><div class="muted small" style="margin-bottom:8px">${t('bulkEmpHint')}</div>
+    <textarea id="m-bulk" rows="5" style="width:100%;padding:9px 10px;border:1px solid #cfd4dc;border-radius:8px;font:inherit"></textarea>
+    <div class="mt"><label>${t('typesLabel')}</label><div class="chips" style="margin:6px 0 0">${TYPES.map(k => `<label class="chk"><input type="checkbox" class="mb-type" value="${k}"> ${esc(typeLabel(k))}</label>`).join('')}</div></div>
+    <div class="row mt"><button class="btn ghost" id="m-bulk-go">${t('bulkAdd')}</button></div></div>`;
   h += `<div class="card"><h2>${t('employers', { n: P.employers.length })}</h2>`;
   if (!P.employers.length) return h + `<div class="empty">${t('noEmps')}</div></div>`;
   h += `<div style="overflow-x:auto"><table><tr><th>${t('thCompany')}</th><th>${t('thTypes')}</th><th>${t('thContact')}</th><th>${t('thCode')}</th><th>${t('thProgram')}</th><th>${t('thBookings')}</th><th></th></tr>`;
@@ -1114,6 +1135,24 @@ function bindAdmin() {
   if (pr) pr.onchange = () => { document.getElementById('p-other-wrap').style.display = pr.value === OTHER ? '' : 'none'; if (pr.value === OTHER) document.getElementById('p-other').focus(); };
   on('p-save', () => act(() => saveProgram(edId('program'), { date: v('p-date'), roomId: v('p-room'), roomOther: v('p-other').trim(), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), cap: v('p-cap') }), 'savedProgram'));
   on('m-save', () => act(() => saveEmployer(edId('employers'), { company: v('m-company').trim(), name: v('m-name').trim(), code: v('m-code'), types: [...$app.querySelectorAll('.m-type:checked')].map(x => x.value) }), 'savedEmp'));
+  on('m-bulk-go', async () => {
+    const types = [...$app.querySelectorAll('.mb-type:checked')].map(x => x.value);
+    const norm = s => s.replace(/\s*\/\s*/g, ' / ').replace(/\s+/g, ' ').trim();
+    const have = new Set(P.employers.map(e => (e.company + '|' + e.name).toLocaleLowerCase('tr')));
+    const rows = v('m-bulk').split(/\r?\n/).map(l => l.split(/\t|;/)).map(p => ({ company: norm(p[0] || ''), name: norm(p.slice(1).join(' ')) }))
+      .filter(r => (r.company || r.name) && !/^(firma|company|şirket)$/i.test(r.company))
+      .filter(r => { const k = (r.company + '|' + r.name).toLocaleLowerCase('tr'); if (have.has(k)) return false; have.add(k); return true; });
+    if (!rows.length) return toast(t('bulkEmpNone'), true);
+    busy(1); let ok = 0, fail = 0;
+    for (const r of rows) {
+      try { await saveEmployer(null, { company: r.company, name: r.name, code: '', types }); ok++; }
+      catch (e) { fail++; console.warn(e); }
+    }
+    busy(0);
+    const ta = document.getElementById('m-bulk'); if (ta && !fail) ta.value = '';
+    toast(t('bulkEmpDone', { n: ok }) + (fail ? ' ' + t('bulkEmpFail', { n: fail }) : ''), !!fail);
+    liveRedraw();
+  });
   on('m-newcode', async () => {
     const id = edId('employers');
     if (!await confirmBox(t('newCode'), esc(t('newCodeQ')), t('newCode'))) return;
