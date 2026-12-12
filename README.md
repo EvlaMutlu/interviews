@@ -2,19 +2,25 @@
 
 Öğrencilerin işveren görüşmelerine sıra numarası aldığı web uygulaması. Site GitHub Pages'te, veriler Firebase'de (Firestore) tutulur; ekranlar anlık güncellenir.
 
-Adres: **https://evlamutlu.github.io/interviews/**  ·  Diller: TR / EN / RU
+Adresler:
+- Herkese açık sayfa (Program · Öğrenci · İşveren): **https://evlamutlu.github.io/interviews/**
+- Yönetim sayfası: **https://evlamutlu.github.io/interviews/admin/**
+
+Diller: TR / EN / RU
 
 ## Roller
 
-| Rol | Ne yapar | Giriş |
+| Bölüm | Ne yapar | Giriş |
 |---|---|---|
+| **Program** | Görüşme programını gün gün gösterir; boş odalar "Müsait" yazar. | Giriş yok |
 | **Yönetici** | Odaları ve işverenleri ekler; işvereni gün, oda ve saat aralığına atar (isteğe bağlı kontenjan); tüm kayıtları görür, iptal eder, Excel'e (CSV) indirir. | Firebase'de açılan yönetici e-postası ve şifresi |
 | **Öğrenci** | Bir kez kayıt olur (Ad Soyad, bölüm, 4 karakterlik şifre); işveren seçip sıra numarası alır; randevusunu değiştirir veya iptal eder. | Kullanıcı adı (Ad Soyad) ve 4 karakterlik şifre |
 | **İşveren** | Kendi görüşme listesini sıra numarasına göre canlı görür, yazdırır. | Yöneticinin verdiği giriş kodu (e-posta gerekmez) |
 
 ## Dosyalar
 
-- `index.html` — site (Firebase ayarları dosyanın içinde)
+- `index.html` — herkese açık sayfa
+- `admin/index.html` — yönetim sayfası (aynı kod, yalnızca yönetim ekranını gösterir)
 - `firestore.rules` — veritabanı güvenlik kuralları
 
 ## Firebase kurulumu (bir kez)

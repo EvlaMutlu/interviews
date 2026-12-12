@@ -61,6 +61,7 @@
   .modal h3{margin:0 0 10px}
   .right{margin-left:auto}
   .langs button{padding:8px 10px;font-size:13px}
+  .homelink{color:#fff;text-decoration:none;padding:8px 12px;font-size:14px}
   tr.free-room td{background:#fafbfc}
   .chk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--ink);cursor:pointer;margin:0}
   .chk input{width:auto;margin:0}
@@ -83,9 +84,9 @@
   <div class="bar">
     <h1 id="title"></h1>
     <nav class="roles" id="roles">
+      <button data-role="program"></button>
       <button data-role="student"></button>
       <button data-role="employer"></button>
-      <button data-role="admin"></button>
     </nav>
     <nav class="roles langs" id="langs">
       <button data-lang="tr">TR</button>
@@ -107,6 +108,8 @@ const firebaseConfig = {
   messagingSenderId: "648896269967",
   appId: "1:648896269967:web:64da23f8155bf2d487eafa"
 };
+/* 'main' = herkese açık sayfa (index.html), 'admin' = yönetim sayfası (admin/index.html) */
+const PAGE = 'main';
 /* Yönetici e-postaları (firestore.rules dosyasındaki liste ile aynı olmalı) */
 const ADMIN_EMAILS = ['eevlamutlu@gmail.com', 'yonetici@interviews.local'];
 /* Ortak yönetici hesabı: girişte "yonetici" yazmak yeterli, alan adı otomatik eklenir */
@@ -244,7 +247,12 @@ const I18N = {
     bulkEmpHint: 'Excel’den kopyalayıp yapıştırın: her satırda firma adı, sekme, yetkili kişi. Her satır ayrı bir işveren olur ve kendi giriş kodunu alır. Aynı firma ve kişi zaten varsa atlanır.',
     bulkEmpNone: 'Eklenecek yeni işveren bulunamadı.',
     bulkEmpDone: '{n} işveren eklendi.',
-    bulkEmpFail: '{n} satır eklenemedi, tekrar deneyin.'
+    bulkEmpFail: '{n} satır eklenemedi, tekrar deneyin.',
+    roleProgram: 'Program',
+    available: 'Müsait',
+    adminPage: 'Yönetim',
+    backHome: 'Ana sayfa',
+    inQueueCol: 'Sıradaki kişi'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -369,7 +377,12 @@ const I18N = {
     bulkEmpHint: 'Copy from Excel and paste: company name, tab, contact person on each line. Each line becomes a separate employer with its own access code. Existing company + person pairs are skipped.',
     bulkEmpNone: 'No new employers to add.',
     bulkEmpDone: '{n} employers added.',
-    bulkEmpFail: '{n} lines could not be added, please try again.'
+    bulkEmpFail: '{n} lines could not be added, please try again.',
+    roleProgram: 'Schedule',
+    available: 'Available',
+    adminPage: 'Administration',
+    backHome: 'Home',
+    inQueueCol: 'In queue'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -494,7 +507,12 @@ const I18N = {
     bulkEmpHint: 'Скопируйте из Excel и вставьте: в каждой строке название компании, табуляция, контактное лицо. Каждая строка станет отдельным работодателем со своим кодом доступа. Уже существующие пары «компания + лицо» пропускаются.',
     bulkEmpNone: 'Новых работодателей для добавления нет.',
     bulkEmpDone: 'Добавлено работодателей: {n}.',
-    bulkEmpFail: 'Не удалось добавить строк: {n}. Попробуйте ещё раз.'
+    bulkEmpFail: 'Не удалось добавить строк: {n}. Попробуйте ещё раз.',
+    roleProgram: 'Расписание',
+    available: 'Свободна',
+    adminPage: 'Администрирование',
+    backHome: 'Главная',
+    inQueueCol: 'В очереди'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -658,19 +676,23 @@ async function startEmployer() {
 
 /* ================= BAŞLIK, ROL VE DİL ================= */
 function setTitle() {
-  const shown = (!P.title || P.title === I18N.tr.appTitle) ? t('appTitle') : P.title;
+  let shown = (!P.title || P.title === I18N.tr.appTitle) ? t('appTitle') : P.title;
+  if (PAGE === 'admin') shown += ' · ' + t('adminPage');
   document.getElementById('title').textContent = shown; document.title = shown;
 }
 function paintChrome() {
   document.documentElement.lang = lang;
-  document.querySelectorAll('#roles button').forEach(b => { b.textContent = t({ student: 'roleStudent', employer: 'roleEmployer', admin: 'roleAdmin' }[b.dataset.role]); b.classList.toggle('on', b.dataset.role === role); });
+  document.querySelectorAll('#roles button').forEach(b => { b.textContent = t({ program: 'roleProgram', student: 'roleStudent', employer: 'roleEmployer' }[b.dataset.role]); b.classList.toggle('on', b.dataset.role === role); });
+  if (PAGE === 'admin') { const h = document.getElementById('roles'); h.innerHTML = `<a class="homelink" href="../">← ${t('backHome')}</a>`; }
   document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   setTitle();
 }
-let role = (location.hash.replace('#', '') || store('igg_role') || 'student');
+if (PAGE === 'main' && location.hash === '#admin') location.replace('admin/');   /* eski yer imleri */
+if (PAGE === 'main') window.addEventListener('hashchange', () => { if (location.hash === '#admin') location.replace('admin/'); });
+let role = PAGE === 'admin' ? 'admin' : (location.hash.replace('#', '') || store('igg_role') || 'program');
 function setRole(r) {
-  role = ['student', 'employer', 'admin'].includes(r) ? r : 'student';
-  store('igg_role', role); history.replaceState(null, '', '#' + role);
+  if (PAGE === 'admin') role = 'admin';
+  else { role = ['program', 'student', 'employer'].includes(r) ? r : 'program'; store('igg_role', role); history.replaceState(null, '', '#' + role); }
   editing = null; paintChrome(); draw();
 }
 document.getElementById('roles').addEventListener('click', e => { if (e.target.dataset.role) setRole(e.target.dataset.role); });
@@ -683,9 +705,38 @@ document.getElementById('langs').addEventListener('click', e => {
 function draw() {
   if (!configured) { $app.innerHTML = `<div class="card empty">${t('setupNeeded')}</div>`; return; }
   if (!publicReady()) { $app.innerHTML = `<div class="empty">${t('loading')}</div>`; return; }
+  if (role === 'program') return drawPublicProgram();
   if (role === 'student') return drawStudent();
   if (role === 'employer') return drawEmployer();
   return drawAdmin();
+}
+
+/* ================= HERKESE AÇIK PROGRAM ================= */
+let progDate = 'all';
+function drawPublicProgram() {
+  const dates = [...new Set(P.program.map(p => p.date))].sort();
+  if (progDate !== 'all' && !dates.includes(progDate)) progDate = 'all';
+  const g = groupByDate(P.program.filter(p => progDate === 'all' || p.date === progDate));
+  const allRooms = P.rooms.slice().sort((a, b) => cmp(a.name, b.name));
+  let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('schedule')}</h2><button class="btn ghost sm right noprint" onclick="window.print()">${t('print')}</button></div>`;
+  if (dates.length > 1) h += `<div class="chips mt noprint"><button class="chip ${progDate === 'all' ? 'on' : ''}" data-pdate="all">${t('allDays')}</button>${dates.map(d => `<button class="chip ${progDate === d ? 'on' : ''}" data-pdate="${esc(d)}">${esc(fmtDate(d))}</button>`).join('')}</div>`;
+  if (!P.program.length) {
+    h += `<div class="empty">${t('noProgram')}</div>`;
+    if (allRooms.length) h += `<div class="day">${t('unassignedRooms')}</div><div style="overflow-x:auto"><table><tr><th>${t('room')}</th><th></th></tr>${allRooms.map(r => `<tr class="free-room"><td><b>${esc(r.name)}</b></td><td class="free">${t('available')}</td></tr>`).join('')}</table></div>`;
+  }
+  for (const d in g) {
+    h += `<div class="day">${esc(fmtDate(d))}</div><div style="overflow-x:auto"><table><tr><th>${t('room')}</th><th>${t('employer')}</th><th>${t('hours')}</th><th>${t('inQueueCol')}</th></tr>`;
+    const used = new Set(g[d].map(p => p.roomId));
+    const rowsD = g[d].map(p => ({ name: roomOf(p).name, start: p.start, p })).concat(allRooms.filter(r => !used.has(r.id)).map(r => ({ name: r.name, start: '', r })));
+    rowsD.sort((x, y) => cmp(x.name, y.name) || x.start.localeCompare(y.start)).forEach(({ p, r }) => {
+      if (r) { h += `<tr class="free-room"><td><b>${esc(r.name)}</b></td><td class="free" colspan="3">${t('available')}</td></tr>`; return; }
+      const e = byId(P.employers, p.employerId);
+      h += `<tr><td><b>${esc(roomOf(p).name)}</b></td><td>${esc(empLabel(e))}${(e.types || []).length ? `<div style="margin-top:3px">${typeBadges(e)}</div>` : ''}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${countOf(p)}</td></tr>`;
+    });
+    h += `</table></div>`;
+  }
+  $app.innerHTML = h + `</div>`;
+  $app.querySelectorAll('[data-pdate]').forEach(b => b.onclick = () => { progDate = b.dataset.pdate; drawPublicProgram(); });
 }
 function liveRedraw() { preserve(draw); }
 
