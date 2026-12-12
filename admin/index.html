@@ -674,7 +674,16 @@ async function migrateCatalog() {
     Object.entries(d.rooms || {}).forEach(([id, r]) => { const def = DEFAULT_ROOMS.find(x => x[0] === r.name); if (def && r.note !== def[1]) fix['rooms.' + id + '.note'] = def[1]; });
     /* Listede olup katalogda olmayan odalar eklenir */
     const names = new Set(Object.values(d.rooms || {}).map(r => r.name));
-    if (Object.keys(d.rooms || {}).length) DEFAULT_ROOMS.filter(([n]) => !names.has(n)).forEach(([name, note]) => { fix['rooms.' + newId()] = { name, note }; });
+    /* sabit anahtar: iki yönetici aynı anda girse bile oda bir kez eklenir */
+    if (Object.keys(d.rooms || {}).length) DEFAULT_ROOMS.filter(([n]) => !names.has(n)).forEach(([name, note]) => { fix['rooms.def_' + name.replace(/[^A-Za-z0-9]/g, '')] = { name, note }; });
+    /* Aynı adla birden fazla kaydedilmiş odaları teke indir (programda kullanılan kayıt kalır) */
+    const byName = {};
+    Object.entries(d.rooms || {}).forEach(([id, r]) => (byName[r.name] = byName[r.name] || []).push(id));
+    const usedRooms = new Set((await getDocs(collection(db, 'program'))).docs.map(x => x.data().roomId));
+    Object.values(byName).filter(ids => ids.length > 1).forEach(ids => {
+      const keep = ids.find(id => usedRooms.has(id)) || ids[0];
+      ids.filter(id => id !== keep && !usedRooms.has(id)).forEach(id => { fix['rooms.' + id] = deleteField(); });
+    });
     if (Object.keys(fix).length) await updateDoc(catRef(), fix);
     if (Object.keys(d.rooms || {}).length || Object.keys(d.employers || {}).length) return;
     const [rs, es, ss] = await Promise.all([getDocs(collection(db, 'rooms')), getDocs(collection(db, 'employers')), getDoc(doc(db, 'settings', 'main'))]);
