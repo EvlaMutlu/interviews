@@ -124,7 +124,7 @@ const ADMIN_DOMAIN = '@interviews.local';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, deleteUser, connectAuthEmulator }
   from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, getDoc, getDocs, query, where,
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, getDoc, getDocs, getCountFromServer, increment, query, where,
   runTransaction, writeBatch, setDoc, updateDoc, deleteField, deleteDoc, serverTimestamp, connectFirestoreEmulator }
   from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
@@ -263,8 +263,10 @@ const I18N = {
     surveyBtn: 'Ankete git',
     surveyEmpText: 'Etkinliğimizi değerlendirmek ister misiniz?',
     statGuests: 'Gelecek kişi sayısı',
-    statQueued: 'Toplam sıra alan öğrenci sayısı',
-    statNote: 'Bir öğrenci birden fazla işverenden sıra aldıysa her sırası ayrı sayılır. Gün seçildiğinde sayılar o güne göre gösterilir.'
+    statQueued: 'Toplam alınan sıra sayısı',
+    statNote: 'Gün seçildiğinde gelecek kişi ve alınan sıra sayısı o güne göre gösterilir; öğrenci başına sıra tüm günler üzerinden hesaplanır.',
+    statStudents: 'Kayıt olan öğrenci sayısı',
+    statPer: 'Öğrenci başına alınan sıra'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -399,8 +401,10 @@ const I18N = {
     surveyBtn: 'Open survey',
     surveyEmpText: 'Would you like to rate our event?',
     statGuests: 'Visiting guests',
-    statQueued: 'Students in queues (total)',
-    statNote: 'A student queued for several employers is counted once per queue. When a day is selected, figures are for that day.'
+    statQueued: 'Total queue numbers taken',
+    statNote: 'When a day is selected, guests and queue numbers are for that day; queue numbers per student cover all days.',
+    statStudents: 'Registered students',
+    statPer: 'Queue numbers per student'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -535,8 +539,10 @@ const I18N = {
     surveyBtn: 'Перейти к анкете',
     surveyEmpText: 'Хотите оценить наше мероприятие?',
     statGuests: 'Приглашённых гостей',
-    statQueued: 'Всего студентов в очередях',
-    statNote: 'Студент, записавшийся к нескольким работодателям, учитывается в каждой очереди. При выборе дня показаны данные за этот день.'
+    statQueued: 'Всего взято номеров в очереди',
+    statNote: 'При выборе дня гости и номера в очереди показаны за этот день; среднее на студента считается по всем дням.',
+    statStudents: 'Зарегистрировано студентов',
+    statPer: 'Номеров на одного студента'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -617,7 +623,7 @@ if (configured) {
 }
 
 /* Herkese açık veriler: canlı dinleme */
-const P = { title: '', rooms: [], employers: [], program: [], ready: 0 };
+const P = { title: '', rooms: [], employers: [], program: [], students: null, ready: 0 };
 const list = snap => snap.docs.map(d => ({ id: d.id, ...d.data() }));
 const mapList = m => Object.keys(m || {}).map(id => ({ id, ...m[id] }));
 const catRef = () => doc(db, 'public', 'catalog');
@@ -640,6 +646,8 @@ const typeBadges = e => (e.types || []).filter(k => TYPES.includes(k)).map(k => 
 const roomOf = p => p && p.roomId === OTHER ? { id: OTHER, name: p.roomOther || t('other'), note: '' } : byId(P.rooms, p && p.roomId);
 function startPublic() {
   const done = k => { P.ready |= k; liveRedraw(); };
+  /* Kayıtlı öğrenci sayısı (herkese açık sayaç) */
+  onSnapshot(doc(db, 'public', 'stats'), s => { const v = (s.data() || {}).students; P.students = typeof v === 'number' ? v : null; liveRedraw(); }, () => {});
   /* Başlık, odalar ve işverenler tek belgede: her açılışta 1 okuma */
   onSnapshot(catRef(), s => {
     const d = s.data() || {};
@@ -657,7 +665,16 @@ const E = { emp: null, bookings: [] };
 const isAdminUser = () => !!(user && ADMIN_EMAILS.includes(String(user.email || '').toLowerCase()));
 function stopAll(arr) { arr.splice(0).forEach(u => { try { u(); } catch (e) {} }); }
 /* Eski sürümde ayrı tutulan odaları/işverenleri bir kez katalog belgesine taşı */
+/* Yönetici girişinde öğrenci sayacını gerçek sayıyla eşitle */
+async function syncStudentCount() {
+  try {
+    const n = (await getCountFromServer(collection(db, 'students'))).data().count;
+    const cur = await getDoc(doc(db, 'public', 'stats'));
+    if (!cur.exists() || cur.data().students !== n) await setDoc(doc(db, 'public', 'stats'), { students: n }, { merge: true });
+  } catch (e) { console.warn(e); }
+}
 async function migrateCatalog() {
+  syncStudentCount();
   try {
     const cs = await getDoc(catRef());
     const d = cs.data() || {};
@@ -760,8 +777,13 @@ function drawPublicProgram() {
   const isPlaceholder = e => /reserved for/i.test(empLabel(e));
   const guests = new Set(shownProg.filter(p => !isPlaceholder(byId(P.employers, p.employerId))).map(p => p.employerId)).size;
   const queued = shownProg.reduce((s, p) => s + countOf(p), 0);
+  const allQueued = P.program.reduce((s, p) => s + countOf(p), 0);
+  const stu = P.students;
+  const perStu = stu ? (allQueued / stu).toLocaleString(t('_locale'), { maximumFractionDigits: 1 }) : '–';
   h += `<div class="stats mt"><div class="stat"><div class="stat-n">${guests}</div><div class="stat-l">${t('statGuests')}</div></div>
-    <div class="stat"><div class="stat-n">${queued}</div><div class="stat-l">${t('statQueued')}</div></div></div>
+    <div class="stat"><div class="stat-n">${stu == null ? '–' : stu}</div><div class="stat-l">${t('statStudents')}</div></div>
+    <div class="stat"><div class="stat-n">${queued}</div><div class="stat-l">${t('statQueued')}</div></div>
+    <div class="stat"><div class="stat-n">${perStu}</div><div class="stat-l">${t('statPer')}</div></div></div>
     <div class="muted small" style="margin-top:6px">${t('statNote')}</div>`;
   if (dates.length > 1) h += `<div class="chips mt noprint"><button class="chip ${progDate === 'all' ? 'on' : ''}" data-pdate="all">${t('allDays')}</button>${dates.map(d => `<button class="chip ${progDate === d ? 'on' : ''}" data-pdate="${esc(d)}">${esc(fmtDate(d))}</button>`).join('')}</div>`;
   if (!P.program.length) {
@@ -862,6 +884,8 @@ function bindStudentAuth() {
         try { await deleteUser(cred.user); } catch (x) {}
         throw /permission/.test(e.code || '') ? { code: 'errNoTaken' } : e;
       }
+      /* Sayaç: her öğrenci bir kez sayılır (başarısız olursa kayıt etkilenmez; yönetici girişinde düzeltilir) */
+      try { const sb = writeBatch(db); sb.set(doc(db, 'statsCounted', cred.user.uid), { at: serverTimestamp() }); sb.update(doc(db, 'public', 'stats'), { students: increment(1) }); await sb.commit(); } catch (e) {}
       registering = false;
       stopStudent(); await startStudent(); toast(t('registered'));
     } catch (e) { toast(errText(/email-already-in-use/.test(e.code || '') ? { code: 'errNoTaken' } : e), true); }

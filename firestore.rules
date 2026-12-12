@@ -14,7 +14,22 @@ service cloud.firestore {
     function catalog() { return get(/databases/$(database)/documents/public/catalog).data; }
 
     // Başlık, odalar ve işverenler tek belgede (public/catalog)
-    match /public/{id}    { allow read: if true; allow write: if isAdmin(); }
+    match /public/{id}    {
+      allow read: if true;
+      allow write: if isAdmin();
+      // Kayıt olan öğrenci sayacı: her öğrenci yalnızca bir kez 1 artırabilir
+      allow update: if id == 'stats' && request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['students'])
+        && request.resource.data.students == resource.data.students + 1
+        && exists(/databases/$(database)/documents/students/$(request.auth.uid))
+        && !exists(/databases/$(database)/documents/statsCounted/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/statsCounted/$(request.auth.uid));
+    }
+    match /statsCounted/{uid} {
+      allow read: if isAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid;
+      allow update, delete: if isAdmin();
+    }
     // Eski sürümden kalan koleksiyonlar (yalnızca taşıma için)
     match /settings/{id}  { allow read: if true; allow write: if isAdmin(); }
     match /rooms/{id}     { allow read: if true; allow write: if isAdmin(); }
