@@ -61,6 +61,10 @@
   .modal h3{margin:0 0 10px}
   .right{margin-left:auto}
   .langs button{padding:8px 10px;font-size:13px}
+  .stats{display:flex;gap:12px;flex-wrap:wrap}
+  .stat{flex:1;min-width:180px;background:var(--soft);border-radius:10px;padding:12px 16px}
+  .stat-n{font-size:28px;font-weight:700;color:var(--brand);line-height:1.1}
+  .stat-l{font-size:13px;color:var(--muted)}
   .survey{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--ok-soft);border-color:#b7e1c8}
   .survey .btn{background:var(--ok);border-color:var(--ok);text-decoration:none}
   .homelink{color:#fff;text-decoration:none;padding:8px 12px;font-size:14px}
@@ -257,7 +261,10 @@ const I18N = {
     inQueueCol: 'Sıradaki kişi',
     surveyText: 'Lütfen etkinliğimizi anketi doldurarak değerlendirin.',
     surveyBtn: 'Ankete git',
-    surveyEmpText: 'Etkinliğimizi değerlendirmek ister misiniz?'
+    surveyEmpText: 'Etkinliğimizi değerlendirmek ister misiniz?',
+    statGuests: 'Gelecek kişi sayısı',
+    statQueued: 'Toplam sıra alan öğrenci sayısı',
+    statNote: 'Bir öğrenci birden fazla işverenden sıra aldıysa her sırası ayrı sayılır. Gün seçildiğinde sayılar o güne göre gösterilir.'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -390,7 +397,10 @@ const I18N = {
     inQueueCol: 'In queue',
     surveyText: 'Please rate our event by filling in the survey.',
     surveyBtn: 'Open survey',
-    surveyEmpText: 'Would you like to rate our event?'
+    surveyEmpText: 'Would you like to rate our event?',
+    statGuests: 'Visiting guests',
+    statQueued: 'Students in queues (total)',
+    statNote: 'A student queued for several employers is counted once per queue. When a day is selected, figures are for that day.'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -523,7 +533,10 @@ const I18N = {
     inQueueCol: 'В очереди',
     surveyText: 'Пожалуйста, оцените наше мероприятие, заполнив анкету.',
     surveyBtn: 'Перейти к анкете',
-    surveyEmpText: 'Хотите оценить наше мероприятие?'
+    surveyEmpText: 'Хотите оценить наше мероприятие?',
+    statGuests: 'Приглашённых гостей',
+    statQueued: 'Всего студентов в очередях',
+    statNote: 'Студент, записавшийся к нескольким работодателям, учитывается в каждой очереди. При выборе дня показаны данные за этот день.'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -733,6 +746,12 @@ function drawPublicProgram() {
   const g = groupByDate(P.program.filter(p => progDate === 'all' || p.date === progDate));
   const allRooms = P.rooms.slice().sort((a, b) => cmp(a.name, b.name));
   let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('schedule')}</h2><button class="btn ghost sm right noprint" onclick="window.print()">${t('print')}</button></div>`;
+  const shownProg = P.program.filter(p => progDate === 'all' || p.date === progDate);
+  const guests = new Set(shownProg.map(p => p.employerId)).size;
+  const queued = shownProg.reduce((s, p) => s + countOf(p), 0);
+  h += `<div class="stats mt"><div class="stat"><div class="stat-n">${guests}</div><div class="stat-l">${t('statGuests')}</div></div>
+    <div class="stat"><div class="stat-n">${queued}</div><div class="stat-l">${t('statQueued')}</div></div></div>
+    <div class="muted small" style="margin-top:6px">${t('statNote')}</div>`;
   if (dates.length > 1) h += `<div class="chips mt noprint"><button class="chip ${progDate === 'all' ? 'on' : ''}" data-pdate="all">${t('allDays')}</button>${dates.map(d => `<button class="chip ${progDate === d ? 'on' : ''}" data-pdate="${esc(d)}">${esc(fmtDate(d))}</button>`).join('')}</div>`;
   if (!P.program.length) {
     h += `<div class="empty">${t('noProgram')}</div>`;
