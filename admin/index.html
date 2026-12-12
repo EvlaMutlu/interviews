@@ -256,7 +256,8 @@ const I18N = {
     backHome: 'Ana sayfa',
     inQueueCol: 'Sıradaki kişi',
     surveyText: 'Lütfen etkinliğimizi anketi doldurarak değerlendirin.',
-    surveyBtn: 'Ankete git'
+    surveyBtn: 'Ankete git',
+    surveyEmpText: 'Etkinliğimizi değerlendirmek ister misiniz?'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -388,7 +389,8 @@ const I18N = {
     backHome: 'Home',
     inQueueCol: 'In queue',
     surveyText: 'Please rate our event by filling in the survey.',
-    surveyBtn: 'Open survey'
+    surveyBtn: 'Open survey',
+    surveyEmpText: 'Would you like to rate our event?'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -520,7 +522,8 @@ const I18N = {
     backHome: 'Главная',
     inQueueCol: 'В очереди',
     surveyText: 'Пожалуйста, оцените наше мероприятие, заполнив анкету.',
-    surveyBtn: 'Перейти к анкете'
+    surveyBtn: 'Перейти к анкете',
+    surveyEmpText: 'Хотите оценить наше мероприятие?'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -615,6 +618,7 @@ const DEFAULT_ROOMS = [
 /* "Diğer" seçilen görüşmelerde yer adı programın içinde tutulur */
 /* Öğrencilere gösterilen etkinlik değerlendirme anketi */
 const SURVEY_URL = 'https://forms.gle/K2K3iHZt8cGGJbh78';
+const SURVEY_EMP_URL = 'https://forms.gle/GjJbkbQ7ySCsQFSA7';   /* işverenler için */
 const OTHER = 'other';
 /* Görüşme türleri (işverene birden fazla atanabilir) */
 const TYPES = ['intern', 'shadow', 'alumni'];
@@ -1029,6 +1033,7 @@ function drawEmployer() {
     <div class="muted">${esc(employer.company ? employer.name : '')}</div></div>
     <div class="right row noprint"><span class="pill">● ${t('live')}</span><button class="btn ghost sm" onclick="window.print()">${t('print')}</button><button class="btn ghost sm" id="e-out">${t('logout')}</button></div></div>
     <div class="mt"><span class="pill">${t('nBooked', { n: bookings.length })}</span></div></div>`;
+  html += `<div class="card noprint survey"><span>${t('surveyEmpText')}</span> <a class="btn sm" href="${SURVEY_EMP_URL}" target="_blank" rel="noopener">${t('surveyBtn')}</a></div>`;
   if (!program.length) html += `<div class="card empty">${t('noEmpProgram')}</div>`;
   sortProg(program).forEach(p => {
     const room = roomOf(p);
