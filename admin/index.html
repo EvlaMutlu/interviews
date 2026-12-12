@@ -747,7 +747,9 @@ function drawPublicProgram() {
   const allRooms = P.rooms.slice().sort((a, b) => cmp(a.name, b.name));
   let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('schedule')}</h2><button class="btn ghost sm right noprint" onclick="window.print()">${t('print')}</button></div>`;
   const shownProg = P.program.filter(p => progDate === 'all' || p.date === progDate);
-  const guests = new Set(shownProg.map(p => p.employerId)).size;
+  /* "Reserved for ..." gibi yer tutucu kayıtlar gelecek kişi sayısına katılmaz */
+  const isPlaceholder = e => /reserved for/i.test(empLabel(e));
+  const guests = new Set(shownProg.filter(p => !isPlaceholder(byId(P.employers, p.employerId))).map(p => p.employerId)).size;
   const queued = shownProg.reduce((s, p) => s + countOf(p), 0);
   h += `<div class="stats mt"><div class="stat"><div class="stat-n">${guests}</div><div class="stat-l">${t('statGuests')}</div></div>
     <div class="stat"><div class="stat-n">${queued}</div><div class="stat-l">${t('statQueued')}</div></div></div>
