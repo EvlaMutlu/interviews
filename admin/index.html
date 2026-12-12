@@ -1198,10 +1198,9 @@ function admBookings() {
   let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('allBookings', { n: rows.length })}</h2>
     <div class="right row noprint"><button class="btn ghost sm" id="b-csv">${t('csv')}</button><button class="btn ghost sm" onclick="window.print()">${t('print')}</button></div></div>`;
   if (!rows.length) return h + `<div class="empty">${t('noBookings')}</div></div>`;
-  h += `<div style="overflow-x:auto" class="mt"><table><tr><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thRoom')}</th><th>${t('thEmployer')}</th><th>${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th><th class="noprint"></th></tr>`;
+  h += `<div style="overflow-x:auto" class="mt"><table><tr><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thRoom')}</th><th>${t('thEmployer')}</th><th>${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th></tr>`;
   rows.forEach(({ b, p, e, r }) => {
-    h += `<tr><td>${esc(p.date)}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(r.name)}</td><td>${esc(empLabel(e))}</td><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td>
-      <td class="noprint"><button class="btn danger sm" data-delbook="${esc(b.id)}">${t('cancel')}</button></td></tr>`;
+    h += `<tr><td>${esc(p.date)}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(r.name)}</td><td>${esc(empLabel(e))}</td><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td></tr>`;
   });
   return h + `</table></div></div>`;
 }
@@ -1311,9 +1310,6 @@ function bindAdmin() {
     const id = b.dataset.delemp;
     if (P.program.some(p => p.employerId === id)) return toast(t('errEmpInUse'), true);
     if (await confirmBox(t('delEmpT'), esc(t('delEmpQ')), t('del'))) act(async () => { const bt = writeBatch(db); bt.update(catRef(), { ['employers.' + id]: deleteField() }); bt.delete(doc(db, 'employerPriv', id)); await bt.commit(); });
-  });
-  $app.querySelectorAll('[data-delbook]').forEach(b => b.onclick = async () => {
-    if (await confirmBox(t('cancelTitle'), esc(t('delBookQ')), t('cancelOk'))) act(() => cancelBooking(b.dataset.delbook), 'cancelled');
   });
   $app.querySelectorAll('[data-delprog]').forEach(b => b.onclick = async () => {
     const id = b.dataset.delprog;
