@@ -61,6 +61,8 @@
   .modal h3{margin:0 0 10px}
   .right{margin-left:auto}
   .langs button{padding:8px 10px;font-size:13px}
+  .survey{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--ok-soft);border-color:#b7e1c8}
+  .survey .btn{background:var(--ok);border-color:var(--ok);text-decoration:none}
   .homelink{color:#fff;text-decoration:none;padding:8px 12px;font-size:14px}
   tr.free-room td{background:#fafbfc}
   .chk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--ink);cursor:pointer;margin:0}
@@ -132,7 +134,7 @@ const I18N = {
     saveInfo: 'Bilgileri kaydet ve randevularımı göster', myAppts: 'Randevularım',
     myApptsNeedNo: 'Randevularınızı görmek için öğrenci numaranızı girin.', noAppts: 'Henüz randevunuz yok. Aşağıdan bir işveren seçin.',
     thDate: 'Tarih', thTime: 'Saat', thEmployer: 'İşveren', thRoom: 'Oda', cancel: 'İptal',
-    s2: '2. İşveren seçin ve sıra alın', search: 'Firma veya kişi ara…', allDays: 'Tüm günler', noProgram: 'Henüz görüşme programı yayınlanmadı.',
+    s2: 'İşveren seçin ve sıra alın', search: 'Firma veya kişi ara…', allDays: 'Tüm günler', noProgram: 'Henüz görüşme programı yayınlanmadı.',
     cancelTitle: 'Randevuyu iptal et', cancelQ: 'Bu randevuyu iptal etmek istediğinize emin misiniz?', cancelOk: 'İptal et', cancelled: 'Randevu iptal edildi.',
     needInfo: 'Önce ad soyad ve öğrenci numaranızı girin.', confirmTitle: 'Randevuyu onayla', when: '{date}, {time}',
     roomLbl: 'Oda', book: 'Randevu al', booked: 'Randevunuz alındı.', back: 'Vazgeç', confirm: 'Onayla',
@@ -252,7 +254,9 @@ const I18N = {
     available: 'Müsait',
     adminPage: 'Yönetim',
     backHome: 'Ana sayfa',
-    inQueueCol: 'Sıradaki kişi'
+    inQueueCol: 'Sıradaki kişi',
+    surveyText: 'Lütfen etkinliğimizi anketi doldurarak değerlendirin.',
+    surveyBtn: 'Ankete git'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -262,7 +266,7 @@ const I18N = {
     saveInfo: 'Save my details and show my appointments', myAppts: 'My appointments',
     myApptsNeedNo: 'Enter your student ID to see your appointments.', noAppts: 'You have no appointments yet. Choose an employer below.',
     thDate: 'Date', thTime: 'Time', thEmployer: 'Employer', thRoom: 'Room', cancel: 'Cancel',
-    s2: '2. Choose an employer and get a queue number', search: 'Search for a company or person…', allDays: 'All days', noProgram: 'No interview schedule has been published yet.',
+    s2: 'Choose an employer and get a queue number', search: 'Search for a company or person…', allDays: 'All days', noProgram: 'No interview schedule has been published yet.',
     cancelTitle: 'Cancel appointment', cancelQ: 'Are you sure you want to cancel this appointment?', cancelOk: 'Cancel appointment', cancelled: 'Appointment cancelled.',
     needInfo: 'Please enter your full name and student ID first.', confirmTitle: 'Confirm appointment', when: '{date}, {time}',
     roomLbl: 'Room', book: 'Book', booked: 'Your appointment is booked.', back: 'Back', confirm: 'Confirm',
@@ -382,7 +386,9 @@ const I18N = {
     available: 'Available',
     adminPage: 'Administration',
     backHome: 'Home',
-    inQueueCol: 'In queue'
+    inQueueCol: 'In queue',
+    surveyText: 'Please rate our event by filling in the survey.',
+    surveyBtn: 'Open survey'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -392,7 +398,7 @@ const I18N = {
     saveInfo: 'Сохранить данные и показать мои записи', myAppts: 'Мои записи',
     myApptsNeedNo: 'Введите номер студента, чтобы увидеть свои записи.', noAppts: 'У вас пока нет записей. Выберите работодателя ниже.',
     thDate: 'Дата', thTime: 'Время', thEmployer: 'Работодатель', thRoom: 'Комната', cancel: 'Отменить',
-    s2: '2. Выберите работодателя и встаньте в очередь', search: 'Поиск по компании или имени…', allDays: 'Все дни', noProgram: 'Расписание собеседований ещё не опубликовано.',
+    s2: 'Выберите работодателя и встаньте в очередь', search: 'Поиск по компании или имени…', allDays: 'Все дни', noProgram: 'Расписание собеседований ещё не опубликовано.',
     cancelTitle: 'Отмена записи', cancelQ: 'Вы уверены, что хотите отменить эту запись?', cancelOk: 'Отменить запись', cancelled: 'Запись отменена.',
     needInfo: 'Сначала введите имя, фамилию и номер студента.', confirmTitle: 'Подтверждение записи', when: '{date}, {time}',
     roomLbl: 'Комната', book: 'Записаться', booked: 'Вы записаны.', back: 'Назад', confirm: 'Подтвердить',
@@ -512,7 +518,9 @@ const I18N = {
     available: 'Свободна',
     adminPage: 'Администрирование',
     backHome: 'Главная',
-    inQueueCol: 'В очереди'
+    inQueueCol: 'В очереди',
+    surveyText: 'Пожалуйста, оцените наше мероприятие, заполнив анкету.',
+    surveyBtn: 'Перейти к анкете'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -605,6 +613,8 @@ const DEFAULT_ROOMS = [
   ['B2-49', '2 Masa (Aslıhan Dursun & Dinç Saraç)'], ['B2-47', 'Masa 4 (Toplantı Odası)'], ['B2-15', '4 Masa (Toplantı Odası - Dekanlık)'],
   ['B2-12', 'Oda İsimliği: Prof. Dr. Mehmet Yazıcı']];
 /* "Diğer" seçilen görüşmelerde yer adı programın içinde tutulur */
+/* Öğrencilere gösterilen etkinlik değerlendirme anketi */
+const SURVEY_URL = 'https://forms.gle/K2K3iHZt8cGGJbh78';
 const OTHER = 'other';
 /* Görüşme türleri (işverene birden fazla atanabilir) */
 const TYPES = ['intern', 'shadow', 'alumni'];
@@ -845,6 +855,7 @@ function drawStudent() {
     html += `<div class="card noprint"><div class="row" style="align-items:center"><div><h2 style="margin:0">${t('hello', { name: esc(me.name) })}</h2>
       <div class="muted small">${esc(me.dept || '')}</div></div>
       <button class="btn ghost sm right" id="s-out">${t('logout')}</button></div></div>`;
+    html += `<div class="card noprint survey"><span>${t('surveyText')}</span> <a class="btn sm" href="${SURVEY_URL}" target="_blank" rel="noopener">${t('surveyBtn')}</a></div>`;
     html += `<div class="card"><h2>${t('myAppts')}</h2>`;
     if (!myBookings.length) html += `<div class="muted">${t('noAppts')}</div>`;
     else {
