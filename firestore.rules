@@ -64,7 +64,9 @@ service cloud.firestore {
 
     match /program/{pid} {
       allow read: if true;
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin();
+      // Sıra alınmış bir görüşme silinemez (oda/saat Düzenle ile değiştirilir)
+      allow delete: if isAdmin() && resource.data.nextNo - resource.data.cancelled == 0;
       allow update: if isAdmin() || joinQueue(pid) || leaveQueue(pid);
     }
 
@@ -101,7 +103,8 @@ service cloud.firestore {
         (resource.data.employerUid == request.auth.uid || resource.data.uid == request.auth.uid));
       allow create: if validBooking(bid);
       allow update: if isAdmin();
-      allow delete: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid &&
+      // Sırayı yalnızca öğrencinin kendisi iptal edebilir
+      allow delete: if (request.auth != null && resource.data.uid == request.auth.uid &&
         getAfter(programPath(resource.data.pid)).data.lastCancel == bid &&
         getAfter(programPath(resource.data.pid)).data.cancelled == get(programPath(resource.data.pid)).data.cancelled + 1);
     }

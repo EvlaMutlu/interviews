@@ -266,7 +266,8 @@ const I18N = {
     statQueued: 'Toplam alınan sıra sayısı',
     statNote: 'Gün seçildiğinde gelecek kişi ve alınan sıra sayısı o güne göre gösterilir; öğrenci başına sıra tüm günler üzerinden hesaplanır.',
     statStudents: 'Kayıt olan öğrenci sayısı',
-    statPer: 'Öğrenci başına alınan sıra'
+    statPer: 'Öğrenci başına alınan sıra',
+    errProgHasBookings: 'Bu görüşmede sıra alan öğrenciler var, silinemez. Oda, tarih veya saati değiştirmek için Düzenle\u2019yi kullanın.'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -404,7 +405,8 @@ const I18N = {
     statQueued: 'Total queue numbers taken',
     statNote: 'When a day is selected, guests and queue numbers are for that day; queue numbers per student cover all days.',
     statStudents: 'Registered students',
-    statPer: 'Queue numbers per student'
+    statPer: 'Queue numbers per student',
+    errProgHasBookings: 'Students have queue numbers for this interview, so it cannot be deleted. Use Edit to change the room, date or time.'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -542,7 +544,8 @@ const I18N = {
     statQueued: 'Всего взято номеров в очереди',
     statNote: 'При выборе дня гости и номера в очереди показаны за этот день; среднее на студента считается по всем дням.',
     statStudents: 'Зарегистрировано студентов',
-    statPer: 'Номеров на одного студента'
+    statPer: 'Номеров на одного студента',
+    errProgHasBookings: 'На это собеседование уже записаны студенты, удалить его нельзя. Чтобы изменить комнату, дату или время, используйте «Изменить».'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -1155,7 +1158,7 @@ function admProgram() {
       if (r) { h += freeRow(r, d); return; }
       const rm = roomOf(p);
       h += `<tr><td><b>${esc(rm.name)}</b>${rm.note ? `<div class="muted small">${esc(rm.note)}</div>` : ''}</td><td>${esc(empLabel(byId(P.employers, p.employerId)))}</td><td>${esc(p.start)}–${esc(p.end)}</td>
-        <td>${countOf(p)}${capOf(p) ? ' / ' + capOf(p) : ''}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="program:${esc(p.id)}">${t('edit')}</button> <button class="btn danger sm" data-delprog="${esc(p.id)}">${t('del')}</button></td></tr>`;
+        <td>${countOf(p)}${capOf(p) ? ' / ' + capOf(p) : ''}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="program:${esc(p.id)}">${t('edit')}</button> ${countOf(p) > 0 || A.bookings.some(b => b.pid === p.id) ? `<button class="btn danger sm" disabled title="${esc(t('errProgHasBookings'))}">${t('del')}</button>` : `<button class="btn danger sm" data-delprog="${esc(p.id)}">${t('del')}</button>`}</td></tr>`;
     });
     h += `</table></div>`;
   }
@@ -1312,12 +1315,12 @@ function bindAdmin() {
     if (await confirmBox(t('delEmpT'), esc(t('delEmpQ')), t('del'))) act(async () => { const bt = writeBatch(db); bt.update(catRef(), { ['employers.' + id]: deleteField() }); bt.delete(doc(db, 'employerPriv', id)); await bt.commit(); });
   });
   $app.querySelectorAll('[data-delprog]').forEach(b => b.onclick = async () => {
-    const id = b.dataset.delprog;
+    const id = b.dataset.delprog, p = byId(P.program, id);
+    if (countOf(p) > 0 || A.bookings.some(x => x.pid === id)) return toast(t('errProgHasBookings'), true);
     if (!await confirmBox(t('delProgT'), esc(t('delProgQ')), t('del'))) return;
-    const n = A.bookings.filter(x => x.pid === id).length;
-    if (n && !await confirmBox(t('hasBookT'), t('hasBookQ', { n }), t('delAnyway'))) return;
-    act(() => deleteProgram(id, n > 0));
+    act(() => deleteProgram(id, false));
   });
+
 }
 
 function exportCsv() {
