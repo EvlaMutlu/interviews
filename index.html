@@ -68,7 +68,7 @@
   .helpers{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-color:#c9d6ee}
   .helpers .btn{text-decoration:none}
   .stats{display:flex;gap:12px;flex-wrap:wrap}
-  .stat{flex:1;min-width:180px;background:var(--soft);border-radius:10px;padding:12px 16px}
+  .stat{flex:1;min-width:150px;background:var(--soft);border-radius:10px;padding:12px 16px}
   .stat-n{font-size:28px;font-weight:700;color:var(--brand);line-height:1.1}
   .stat-l{font-size:13px;color:var(--muted)}
   .survey{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--ok-soft);border-color:#b7e1c8}
@@ -270,7 +270,7 @@ const I18N = {
     surveyEmpText: 'Etkinliğimizi değerlendirmek ister misiniz?',
     statGuests: 'Gelecek kişi sayısı',
     statQueued: 'Toplam alınan sıra sayısı',
-    statNote: 'Gün seçildiğinde gelecek kişi ve alınan sıra sayısı o güne göre gösterilir; öğrenci başına sıra tüm günler üzerinden hesaplanır.',
+    statNote: 'Gün seçildiğinde kurum, kişi ve alınan sıra sayısı o güne göre gösterilir; öğrenci başına sıra tüm günler üzerinden hesaplanır.',
     statStudents: 'Kayıt olan öğrenci sayısı',
     statPer: 'Öğrenci başına alınan sıra',
     errProgHasBookings: 'Bu görüşmede sıra alan öğrenciler var, silinemez. Oda, tarih veya saati değiştirmek için Düzenle\u2019yi kullanın.',
@@ -280,7 +280,8 @@ const I18N = {
     shadowText: 'Program hakkında bilgi almak için tanıtım videosunu izleyebilirsiniz. Programa mezuniyetten önceki son bahar döneminde (genellikle 8. dönem; iki yaz stajını tamamlamış olmak koşuluyla 6. dönem öğrencileri de) aday olarak katılabilir, programın iş ortaklarından iş teklifi alırsanız programa kabul edilirsiniz. Aday olabilmek için iki yaz stajınızı başarıyla tamamlamış olmanız gerekir. Program 13 hafta boyunca haftada 3 gün, toplam 39 gün sürer ve bölünemez.',
     shadowVideo: 'Videoyu izle',
     shadowRules: 'Yönergenin tamamı',
-    errBusy: 'Şu anda çok fazla istek var. Lütfen birkaç dakika sonra tekrar deneyin.'
+    errBusy: 'Şu anda çok fazla istek var. Lütfen birkaç dakika sonra tekrar deneyin.',
+    statOrgs: 'Gelecek kurum sayısı'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -416,7 +417,7 @@ const I18N = {
     surveyEmpText: 'Would you like to rate our event?',
     statGuests: 'Visiting guests',
     statQueued: 'Total queue numbers taken',
-    statNote: 'When a day is selected, guests and queue numbers are for that day; queue numbers per student cover all days.',
+    statNote: 'When a day is selected, organisations, guests and queue numbers are for that day; queue numbers per student cover all days.',
     statStudents: 'Registered students',
     statPer: 'Queue numbers per student',
     errProgHasBookings: 'Students have queue numbers for this interview, so it cannot be deleted. Use Edit to change the room, date or time.',
@@ -426,7 +427,8 @@ const I18N = {
     shadowText: 'Watch the introduction video to learn about the programme. You can join as a candidate in the last spring semester before graduation (usually the 8th semester; 6th-semester students may also join if they have completed both summer internships), and you are accepted if you receive a job offer from one of the programme partners. To be a candidate you must have successfully completed two summer internships. The programme lasts 13 weeks, 3 days a week, 39 days in total, and cannot be split.',
     shadowVideo: 'Watch the video',
     shadowRules: 'Full regulation',
-    errBusy: 'There are too many requests right now. Please try again in a few minutes.'
+    errBusy: 'There are too many requests right now. Please try again in a few minutes.',
+    statOrgs: 'Visiting organisations'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -562,7 +564,7 @@ const I18N = {
     surveyEmpText: 'Хотите оценить наше мероприятие?',
     statGuests: 'Приглашённых гостей',
     statQueued: 'Всего взято номеров в очереди',
-    statNote: 'При выборе дня гости и номера в очереди показаны за этот день; среднее на студента считается по всем дням.',
+    statNote: 'При выборе дня организации, гости и номера в очереди показаны за этот день; среднее на студента считается по всем дням.',
     statStudents: 'Зарегистрировано студентов',
     statPer: 'Номеров на одного студента',
     errProgHasBookings: 'На это собеседование уже записаны студенты, удалить его нельзя. Чтобы изменить комнату, дату или время, используйте «Изменить».',
@@ -572,7 +574,8 @@ const I18N = {
     shadowText: 'Чтобы узнать о программе, посмотрите вводное видео. Участвовать в качестве кандидата можно в последнем весеннем семестре перед выпуском (обычно 8-й семестр; студенты 6-го семестра — при условии, что обе летние практики пройдены). Вы будете приняты, если получите предложение о работе от одного из партнёров программы. Чтобы стать кандидатом, нужно успешно пройти две летние практики. Программа длится 13 недель по 3 дня в неделю, всего 39 дней, и не может быть разделена.',
     shadowVideo: 'Смотреть видео',
     shadowRules: 'Полный текст положения',
-    errBusy: 'Сейчас слишком много запросов. Пожалуйста, попробуйте снова через несколько минут.'
+    errBusy: 'Сейчас слишком много запросов. Пожалуйста, попробуйте снова через несколько минут.',
+    statOrgs: 'Организаций-участников'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -813,10 +816,14 @@ function drawPublicProgram() {
   const isPlaceholder = e => /reserved for/i.test(empLabel(e));
   const guests = new Set(shownProg.filter(p => !isPlaceholder(byId(P.employers, p.employerId))).map(p => p.employerId)).size;
   const queued = shownProg.reduce((s, p) => s + countOf(p), 0);
+  /* Kurum = firma adı (büyük/küçük harf ve sondaki "2", "3" gibi sıra numarası dikkate alınmaz) */
+  const orgKey = e => String(e.company || e.name || '').toLocaleLowerCase('tr').replace(/\s+\d$/, '').replace(/\s+/g, ' ').trim();
+  const orgs = new Set(shownProg.map(p => byId(P.employers, p.employerId)).filter(e => !isPlaceholder(e)).map(orgKey).filter(Boolean)).size;
   const allQueued = P.program.reduce((s, p) => s + countOf(p), 0);
   const stu = P.students;
   const perStu = stu ? (allQueued / stu).toLocaleString(t('_locale'), { maximumFractionDigits: 1 }) : '–';
-  h += `<div class="stats mt"><div class="stat"><div class="stat-n">${guests}</div><div class="stat-l">${t('statGuests')}</div></div>
+  h += `<div class="stats mt"><div class="stat"><div class="stat-n">${orgs}</div><div class="stat-l">${t('statOrgs')}</div></div>
+    <div class="stat"><div class="stat-n">${guests}</div><div class="stat-l">${t('statGuests')}</div></div>
     <div class="stat"><div class="stat-n">${stu == null ? '–' : stu}</div><div class="stat-l">${t('statStudents')}</div></div>
     <div class="stat"><div class="stat-n">${queued}</div><div class="stat-l">${t('statQueued')}</div></div>
     <div class="stat"><div class="stat-n">${perStu}</div><div class="stat-l">${t('statPer')}</div></div></div>
