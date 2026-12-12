@@ -584,7 +584,8 @@ const DEFAULT_ROOMS = [
   ['B2-53', '2 Masa (Oda İsimliği: Reyhan Öziyci & Evla Mutlu)'], ['B2-52', '1 Masa (Oda İsimliği: Caner Ünal)'],
   ['B2-51', '2 Masa (Oda İsimliği: Çağla McKenzie & Demet Ceylan)'], ['B2-56', '2 Masa (Oda İsimliği: Sezer Karasakal)'],
   ['B2-57', '1 Masa (Oda İsimliği: Oğuz Doğan)'], ['B2-58', '1 Masa (Oda İsimliği: Gözdegül Başer)'], ['B2-50', '4 Masa'],
-  ['B2-49', '2 Masa (Aslıhan Dursun & Dinç Saraç)'], ['B2-47', 'Masa 4 (Toplantı Odası)'], ['B2-15', '4 Masa (Toplantı Odası - Dekanlık)']];
+  ['B2-49', '2 Masa (Aslıhan Dursun & Dinç Saraç)'], ['B2-47', 'Masa 4 (Toplantı Odası)'], ['B2-15', '4 Masa (Toplantı Odası - Dekanlık)'],
+  ['B2-12', 'Oda İsimliği: Prof. Dr. Mehmet Yazıcı']];
 /* "Diğer" seçilen görüşmelerde yer adı programın içinde tutulur */
 const OTHER = 'other';
 /* Görüşme türleri (işverene birden fazla atanabilir) */
@@ -626,6 +627,9 @@ async function migrateCatalog() {
     /* Oda notları koddaki listeyle eşitlenir (oda ekranı olmadığı için düzeltmeler buradan yapılır) */
     const fix = {};
     Object.entries(d.rooms || {}).forEach(([id, r]) => { const def = DEFAULT_ROOMS.find(x => x[0] === r.name); if (def && r.note !== def[1]) fix['rooms.' + id + '.note'] = def[1]; });
+    /* Listede olup katalogda olmayan odalar eklenir */
+    const names = new Set(Object.values(d.rooms || {}).map(r => r.name));
+    if (Object.keys(d.rooms || {}).length) DEFAULT_ROOMS.filter(([n]) => !names.has(n)).forEach(([name, note]) => { fix['rooms.' + newId()] = { name, note }; });
     if (Object.keys(fix).length) await updateDoc(catRef(), fix);
     if (Object.keys(d.rooms || {}).length || Object.keys(d.employers || {}).length) return;
     const [rs, es, ss] = await Promise.all([getDocs(collection(db, 'rooms')), getDocs(collection(db, 'employers')), getDoc(doc(db, 'settings', 'main'))]);
