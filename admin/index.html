@@ -61,6 +61,8 @@
   .modal h3{margin:0 0 10px}
   .right{margin-left:auto}
   .langs button{padding:8px 10px;font-size:13px}
+  .helpers{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-color:#c9d6ee}
+  .helpers .btn{text-decoration:none}
   .stats{display:flex;gap:12px;flex-wrap:wrap}
   .stat{flex:1;min-width:180px;background:var(--soft);border-radius:10px;padding:12px 16px}
   .stat-n{font-size:28px;font-weight:700;color:var(--brand);line-height:1.1}
@@ -267,7 +269,9 @@ const I18N = {
     statNote: 'Gün seçildiğinde gelecek kişi ve alınan sıra sayısı o güne göre gösterilir; öğrenci başına sıra tüm günler üzerinden hesaplanır.',
     statStudents: 'Kayıt olan öğrenci sayısı',
     statPer: 'Öğrenci başına alınan sıra',
-    errProgHasBookings: 'Bu görüşmede sıra alan öğrenciler var, silinemez. Oda, tarih veya saati değiştirmek için Düzenle\u2019yi kullanın.'
+    errProgHasBookings: 'Bu görüşmede sıra alan öğrenciler var, silinemez. Oda, tarih veya saati değiştirmek için Düzenle\u2019yi kullanın.',
+    helpersText: 'Her odaya size yardımcı olması için görevli öğrenciler atanmıştır. Bu öğrencilerin bilgilerine aşağıdaki bağlantıdan ulaşabilirsiniz.',
+    helpersBtn: 'Görevli öğrenci listesi'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -406,7 +410,9 @@ const I18N = {
     statNote: 'When a day is selected, guests and queue numbers are for that day; queue numbers per student cover all days.',
     statStudents: 'Registered students',
     statPer: 'Queue numbers per student',
-    errProgHasBookings: 'Students have queue numbers for this interview, so it cannot be deleted. Use Edit to change the room, date or time.'
+    errProgHasBookings: 'Students have queue numbers for this interview, so it cannot be deleted. Use Edit to change the room, date or time.',
+    helpersText: 'Student volunteers have been assigned to every room to assist you. You can find their details at the link below.',
+    helpersBtn: 'Student volunteer list'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -545,7 +551,9 @@ const I18N = {
     statNote: 'При выборе дня гости и номера в очереди показаны за этот день; среднее на студента считается по всем дням.',
     statStudents: 'Зарегистрировано студентов',
     statPer: 'Номеров на одного студента',
-    errProgHasBookings: 'На это собеседование уже записаны студенты, удалить его нельзя. Чтобы изменить комнату, дату или время, используйте «Изменить».'
+    errProgHasBookings: 'На это собеседование уже записаны студенты, удалить его нельзя. Чтобы изменить комнату, дату или время, используйте «Изменить».',
+    helpersText: 'В каждую комнату назначены студенты-волонтёры, которые помогут вам. Их контактные данные доступны по ссылке ниже.',
+    helpersBtn: 'Список студентов-волонтёров'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -640,6 +648,8 @@ const DEFAULT_ROOMS = [
 /* "Diğer" seçilen görüşmelerde yer adı programın içinde tutulur */
 /* Öğrencilere gösterilen etkinlik değerlendirme anketi */
 const SURVEY_URL = 'https://forms.gle/K2K3iHZt8cGGJbh78';
+/* İşverenlere gösterilen görevli öğrenci listesi */
+const HELPERS_URL = 'https://docs.google.com/spreadsheets/d/1oASmr61oypJQCO5ujdEz7sH75jmJBSX-OBXf94rzPC4/edit?usp=sharing';
 const SURVEY_EMP_URL = 'https://forms.gle/GjJbkbQ7ySCsQFSA7';   /* işverenler için */
 const OTHER = 'other';
 /* Görüşme türleri (işverene birden fazla atanabilir) */
@@ -1090,6 +1100,7 @@ function drawEmployer() {
     <div class="muted">${esc(employer.company ? employer.name : '')}</div></div>
     <div class="right row noprint"><span class="pill">● ${t('live')}</span><button class="btn ghost sm" onclick="window.print()">${t('print')}</button><button class="btn ghost sm" id="e-out">${t('logout')}</button></div></div>
     <div class="mt"><span class="pill">${t('nBooked', { n: bookings.length })}</span></div></div>`;
+  html += `<div class="card noprint helpers"><span>${t('helpersText')}</span> <a class="btn ghost sm" href="${HELPERS_URL}" target="_blank" rel="noopener">${t('helpersBtn')}</a></div>`;
   html += `<div class="card noprint survey"><span>${t('surveyEmpText')}</span> <a class="btn sm" href="${SURVEY_EMP_URL}" target="_blank" rel="noopener">${t('surveyBtn')}</a></div>`;
   if (!program.length) html += `<div class="card empty">${t('noEmpProgram')}</div>`;
   sortProg(program).forEach(p => {
