@@ -61,6 +61,10 @@
   .modal h3{margin:0 0 10px}
   .right{margin-left:auto}
   .langs button{padding:8px 10px;font-size:13px}
+  .shadow-info{background:#f6f1fc;border-color:#dccbf1}
+  .shadow-info h3{color:#5b2f91}
+  .shadow-info p{margin:0;line-height:1.5}
+  .shadow-info .btn{text-decoration:none}
   .helpers{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-color:#c9d6ee}
   .helpers .btn{text-decoration:none}
   .stats{display:flex;gap:12px;flex-wrap:wrap}
@@ -271,7 +275,11 @@ const I18N = {
     statPer: 'Öğrenci başına alınan sıra',
     errProgHasBookings: 'Bu görüşmede sıra alan öğrenciler var, silinemez. Oda, tarih veya saati değiştirmek için Düzenle\u2019yi kullanın.',
     helpersText: 'Her odaya size yardımcı olması için görevli öğrenciler atanmıştır. Bu öğrencilerin bilgilerine aşağıdaki bağlantıdan ulaşabilirsiniz.',
-    helpersBtn: 'Görevli öğrenci listesi'
+    helpersBtn: 'Görevli öğrenci listesi',
+    shadowTitle: 'Gölge Yöneticilik Programı',
+    shadowText: 'Program hakkında bilgi almak için tanıtım videosunu izleyebilirsiniz. Programa mezuniyetten önceki son bahar döneminde (genellikle 8. dönem; iki yaz stajını tamamlamış olmak koşuluyla 6. dönem öğrencileri de) aday olarak katılabilir, programın iş ortaklarından iş teklifi alırsanız programa kabul edilirsiniz. Aday olabilmek için iki yaz stajınızı başarıyla tamamlamış olmanız gerekir. Program 13 hafta boyunca haftada 3 gün, toplam 39 gün sürer ve bölünemez.',
+    shadowVideo: 'Videoyu izle',
+    shadowRules: 'Yönergenin tamamı'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -412,7 +420,11 @@ const I18N = {
     statPer: 'Queue numbers per student',
     errProgHasBookings: 'Students have queue numbers for this interview, so it cannot be deleted. Use Edit to change the room, date or time.',
     helpersText: 'Student volunteers have been assigned to every room to assist you. You can find their details at the link below.',
-    helpersBtn: 'Student volunteer list'
+    helpersBtn: 'Student volunteer list',
+    shadowTitle: 'Shadow Management Programme',
+    shadowText: 'Watch the introduction video to learn about the programme. You can join as a candidate in the last spring semester before graduation (usually the 8th semester; 6th-semester students may also join if they have completed both summer internships), and you are accepted if you receive a job offer from one of the programme partners. To be a candidate you must have successfully completed two summer internships. The programme lasts 13 weeks, 3 days a week, 39 days in total, and cannot be split.',
+    shadowVideo: 'Watch the video',
+    shadowRules: 'Full regulation'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -553,7 +565,11 @@ const I18N = {
     statPer: 'Номеров на одного студента',
     errProgHasBookings: 'На это собеседование уже записаны студенты, удалить его нельзя. Чтобы изменить комнату, дату или время, используйте «Изменить».',
     helpersText: 'В каждую комнату назначены студенты-волонтёры, которые помогут вам. Их контактные данные доступны по ссылке ниже.',
-    helpersBtn: 'Список студентов-волонтёров'
+    helpersBtn: 'Список студентов-волонтёров',
+    shadowTitle: 'Программа «Теневой руководитель»',
+    shadowText: 'Чтобы узнать о программе, посмотрите вводное видео. Участвовать в качестве кандидата можно в последнем весеннем семестре перед выпуском (обычно 8-й семестр; студенты 6-го семестра — при условии, что обе летние практики пройдены). Вы будете приняты, если получите предложение о работе от одного из партнёров программы. Чтобы стать кандидатом, нужно успешно пройти две летние практики. Программа длится 13 недель по 3 дня в неделю, всего 39 дней, и не может быть разделена.',
+    shadowVideo: 'Смотреть видео',
+    shadowRules: 'Полный текст положения'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -647,6 +663,9 @@ const DEFAULT_ROOMS = [
   ['B2-12', '5 Masa (Oda İsimliği: Prof. Dr. Mehmet Yazıcı)']];
 /* "Diğer" seçilen görüşmelerde yer adı programın içinde tutulur */
 /* Öğrencilere gösterilen etkinlik değerlendirme anketi */
+/* Gölge Yöneticilik bilgisi (öğrenci ekranı) */
+const SHADOW_VIDEO_URL = 'https://youtu.be/T5hEr-kppO4?si=85RztWng7wtNwypJ';
+const SHADOW_RULES_URL = 'https://mevzuat.antalya.edu.tr/r/cdddfb2a-5f89-45ed-ba16-294300c4b54b';
 const SURVEY_URL = 'https://forms.gle/K2K3iHZt8cGGJbh78';
 /* İşverenlere gösterilen görevli öğrenci listesi */
 const HELPERS_URL = 'https://docs.google.com/spreadsheets/d/1oASmr61oypJQCO5ujdEz7sH75jmJBSX-OBXf94rzPC4/edit?usp=sharing';
@@ -926,6 +945,8 @@ function drawStudent() {
     html += `<div class="card noprint"><div class="row" style="align-items:center"><div><h2 style="margin:0">${t('hello', { name: esc(me.name) })}</h2>
       <div class="muted small">${esc(me.dept || '')}</div></div>
       <button class="btn ghost sm right" id="s-out">${t('logout')}</button></div></div>`;
+    html += `<div class="card noprint shadow-info"><h3>${t('shadowTitle')}</h3><p>${t('shadowText')}</p>
+      <div class="row mt"><a class="btn sm" href="${SHADOW_VIDEO_URL}" target="_blank" rel="noopener">${t('shadowVideo')}</a><a class="btn ghost sm" href="${SHADOW_RULES_URL}" target="_blank" rel="noopener">${t('shadowRules')}</a></div></div>`;
     html += `<div class="card noprint survey"><span>${t('surveyText')}</span> <a class="btn sm" href="${SURVEY_URL}" target="_blank" rel="noopener">${t('surveyBtn')}</a></div>`;
     html += `<div class="card"><h2>${t('myAppts')}</h2>`;
     if (!myBookings.length) html += `<div class="muted">${t('noAppts')}</div>`;
