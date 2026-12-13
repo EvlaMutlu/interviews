@@ -61,6 +61,7 @@
   .modal h3{margin:0 0 10px}
   .right{margin-left:auto}
   .langs button{padding:8px 10px;font-size:13px}
+  .pinnote{background:#fdecea;border:1px solid #f5c2bd;color:#8a1c12;padding:10px 14px;border-radius:10px;font-size:14px}
   .shadow-info{background:#f6f1fc;border-color:#dccbf1}
   .shadow-info h3{color:#5b2f91}
   .shadow-info p{margin:0;line-height:1.5}
@@ -281,7 +282,8 @@ const I18N = {
     shadowVideo: 'Videoyu izle',
     shadowRules: 'Yönergenin tamamı',
     errBusy: 'Şu anda çok fazla istek var. Lütfen birkaç dakika sonra tekrar deneyin.',
-    statOrgs: 'Gelecek kurum sayısı'
+    statOrgs: 'Gelecek kurum sayısı',
+    pinNote: '<b>Şifrenizi mutlaka not alın.</b> Sisteme daha sonra tekrar girmek, sıranızı görmek veya değiştirmek için aynı ad soyad ve şifreyi kullanacaksınız.'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -428,7 +430,8 @@ const I18N = {
     shadowVideo: 'Watch the video',
     shadowRules: 'Full regulation',
     errBusy: 'There are too many requests right now. Please try again in a few minutes.',
-    statOrgs: 'Visiting organisations'
+    statOrgs: 'Visiting organisations',
+    pinNote: '<b>Be sure to write down your password.</b> You will need the same name and password to log in again, see your queue number or change it.'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -575,7 +578,8 @@ const I18N = {
     shadowVideo: 'Смотреть видео',
     shadowRules: 'Полный текст положения',
     errBusy: 'Сейчас слишком много запросов. Пожалуйста, попробуйте снова через несколько минут.',
-    statOrgs: 'Организаций-участников'
+    statOrgs: 'Организаций-участников',
+    pinNote: '<b>Обязательно запишите свой пароль.</b> Те же имя и пароль понадобятся, чтобы снова войти, увидеть свой номер в очереди или изменить запись.'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -889,6 +893,7 @@ function studentAuthCard() {
       <div><label>${t('userName')} *</label><input id="sr-name" autocomplete="name"></div>
       <div><label>${t('dept')} *</label><input id="sr-dept"></div>
       <div><label>${t('pinNew')}</label><input id="sr-pass" type="password" maxlength="4" autocomplete="new-password" autocapitalize="off"></div></div>
+      <div class="pinnote mt">${t('pinNote')}</div>
       <div class="demo mt" style="margin-bottom:0">${t('privacyNote')}</div>
       <div class="row mt"><button class="btn" id="sr-go">${t('register')}</button></div>`;
   }
