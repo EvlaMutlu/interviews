@@ -1043,7 +1043,21 @@ function drawStudent() {
   });
 }
 
-async function joinQueue(pid, me) {
+/* Yoğunlukta (aynı anda çok kişi aynı işverenden sıra alırken) işlemi birkaç kez yeniden dene */
+async function withRetry(fn) {
+  let last;
+  for (let i = 0; i < 4; i++) {
+    try { return await fn(); }
+    catch (e) {
+      last = e;
+      if (!/aborted|resource-exhausted|unavailable|failed-precondition|deadline-exceeded/.test(String(e && e.code || ''))) throw e;
+      await new Promise(r => setTimeout(r, 400 * (i + 1) + Math.random() * 600));
+    }
+  }
+  throw last;
+}
+async function joinQueue(pid, me) { return withRetry(() => joinQueueOnce(pid, me)); }
+async function joinQueueOnce(pid, me) {
   return runTransaction(db, async tx => {
     const pref = doc(db, 'program', pid);
     const ps = await tx.get(pref);
@@ -1061,7 +1075,8 @@ async function joinQueue(pid, me) {
     return { id: bid, ...data };
   });
 }
-async function cancelBooking(bid) {
+async function cancelBooking(bid) { return withRetry(() => cancelBookingOnce(bid)); }
+async function cancelBookingOnce(bid) {
   return runTransaction(db, async tx => {
     const bref = doc(db, 'bookings', bid);
     const bs = await tx.get(bref);
