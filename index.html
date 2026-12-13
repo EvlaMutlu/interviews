@@ -634,8 +634,8 @@ function errText(e) {
   if (/invalid-email|missing-email/.test(code)) return t('errEmailReq');
   if (/permission-denied/.test(code)) return t('errPerm');
   if (/unavailable|network/.test(code)) return t('errNetwork');
-  if (/too-many-requests|quota|resource-exhausted/.test(code)) return t('errBusy');
-  console.error(e); return t('errGeneric');
+  if (/too-many-requests|quota|resource-exhausted/.test(code)) { console.warn(e); return t('errBusy') + ' (' + String(code).slice(0, 40) + ')'; }
+  console.error(e); return t('errGeneric') + ' (' + String(code).slice(0, 40) + ')';
 }
 /* Canlı güncellemede formlara yazılanlar ve imleç kaybolmasın */
 function preserve(fn) {
