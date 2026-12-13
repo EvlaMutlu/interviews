@@ -695,9 +695,26 @@ function startPublic() {
   onSnapshot(catRef(), s => {
     const d = s.data() || {};
     P.title = d.title || ''; P.rooms = mapList(d.rooms); P.employers = mapList(d.employers);
-    setTitle(); done(7);
+    P.schedule = d.schedule ? mapList(d.schedule) : null;
+    if (!P.schedule) startProgramListener();   /* eski veri: program henüz kataloğa taşınmadı */
+    rebuildProgram(); setTitle(); done(7);
   }, e => toast(errText(e), true));
-  onSnapshot(collection(db, 'program'), s => { P.program = list(s); done(8); }, e => toast(errText(e), true));
+  if (needsCounts()) startProgramListener();
+}
+/* Okuma tasarrufu: program listesi katalogdan (1 okuma) gelir. Sıra sayıları ise yalnızca
+   Program sekmesinde ve yönetim sayfasında canlı okunur. */
+let progUnsub = null, progLive = null;
+const needsCounts = () => PAGE === 'admin' || role === 'program';
+function startProgramListener() {
+  if (progUnsub) return;
+  progUnsub = onSnapshot(collection(db, 'program'), s => { progLive = list(s); rebuildProgram(); liveRedraw(); }, e => toast(errText(e), true));
+}
+function rebuildProgram() {
+  const live = {}; (progLive || []).forEach(p => live[p.id] = p);
+  if (P.schedule) P.program = P.schedule.map(s => ({ ...s, nextNo: (live[s.id] || {}).nextNo, cancelled: (live[s.id] || {}).cancelled }));
+  else P.program = progLive || [];
+  P.countsKnown = !!progLive;
+  if (P.schedule || progLive) P.ready |= 8;
 }
 const publicReady = () => P.ready === 15;
 
@@ -716,8 +733,21 @@ async function syncStudentCount() {
     if (!cur.exists() || cur.data().students !== n) await setDoc(doc(db, 'public', 'stats'), { students: n }, { merge: true });
   } catch (e) { console.warn(e); }
 }
+/* Program kayıtlarını kataloğa eşitle (öğrenci sayfaları programı tek belgeden okur) */
+async function syncSchedule() {
+  try {
+    const ps = await getDocs(collection(db, 'program'));
+    const cs = await getDoc(catRef());
+    const cur = (cs.data() || {}).schedule || {};
+    const want = {};
+    ps.docs.forEach(x => { const p = x.data(); want[x.id] = { date: p.date || '', roomId: p.roomId || '', roomOther: p.roomOther || '', employerId: p.employerId || '', start: p.start || '', end: p.end || '', cap: +p.cap || 0 }; });
+    const same = JSON.stringify(Object.keys(want).sort().map(k => [k, want[k]])) === JSON.stringify(Object.keys(cur).sort().map(k => [k, { date: cur[k].date || '', roomId: cur[k].roomId || '', roomOther: cur[k].roomOther || '', employerId: cur[k].employerId || '', start: cur[k].start || '', end: cur[k].end || '', cap: +cur[k].cap || 0 }]));
+    if (!same) await updateDoc(catRef(), { schedule: want });
+  } catch (e) { console.warn(e); }
+}
 async function migrateCatalog() {
   syncStudentCount();
+  syncSchedule();
   try {
     const cs = await getDoc(catRef());
     const d = cs.data() || {};
@@ -789,6 +819,7 @@ let role = PAGE === 'admin' ? 'admin' : (location.hash.replace('#', '') || store
 function setRole(r) {
   if (PAGE === 'admin') role = 'admin';
   else { role = ['program', 'student', 'employer'].includes(r) ? r : 'program'; store('igg_role', role); history.replaceState(null, '', '#' + role); }
+  if (configured && needsCounts()) startProgramListener();
   editing = null; paintChrome(); draw();
 }
 document.getElementById('roles').addEventListener('click', e => { if (e.target.dataset.role) setRole(e.target.dataset.role); });
@@ -1001,7 +1032,7 @@ function drawStudent() {
       html += `<div class="card" style="margin:0"><div class="who"><div><div class="firm">${esc(e.company || e.name)}</div>${(e.types || []).length ? `<div style="margin:4px 0 2px">${typeBadges(e)}</div>` : ''}
         ${e.company && e.name ? `<div class="muted small">${esc(e.name)}</div>` : ''}</div>
         <div><span class="pill">${esc(room.name || '-')}</span> <span class="muted small">${esc(p.start)}–${esc(p.end)}</span></div></div>
-        <div class="row mt" style="align-items:center"><div class="muted small">${cap ? t('capLeft', { n, c: cap }) : t('inQueue', { n })}</div><div class="right">${action}</div></div></div>`;
+        <div class="row mt" style="align-items:center"><div class="muted small">${P.countsKnown ? (cap ? t('capLeft', { n, c: cap }) : t('inQueue', { n })) : ''}</div><div class="right">${action}</div></div></div>`;
     });
     html += `</div>`;
   }
@@ -1289,8 +1320,12 @@ async function saveProgram(id, it) {
   if (cur && cur.employerId !== it.employerId && countOf(cur) > 0) throw { code: 'errPerm' };
   if (it.roomId === OTHER && !it.roomOther) throw { code: 'errOther' };
   const data = { date: it.date, roomId: it.roomId, roomOther: it.roomId === OTHER ? it.roomOther.slice(0, 100) : '', employerId: it.employerId, start: it.start, end: it.end, cap: parseInt(it.cap, 10) || 0 };
-  if (cur) await setDoc(doc(db, 'program', id), data, { merge: true });
-  else await setDoc(doc(db, 'program', newId()), { ...data, nextNo: 0, cancelled: 0, lastJoin: '', lastCancel: '' });
+  const pid = cur ? id : newId();
+  const bt = writeBatch(db);
+  if (cur) bt.set(doc(db, 'program', pid), data, { merge: true });
+  else bt.set(doc(db, 'program', pid), { ...data, nextNo: 0, cancelled: 0, lastJoin: '', lastCancel: '' });
+  bt.set(catRef(), { schedule: { [pid]: data } }, { merge: true });
+  await bt.commit();
 }
 async function saveEmployer(id, it) {
   if (!it.company && !it.name) throw { code: 'errEmpName' };
@@ -1314,6 +1349,7 @@ async function deleteProgram(id, withBookings) {
   const batch = writeBatch(db);
   if (withBookings) A.bookings.filter(b => b.pid === id).forEach(b => batch.delete(doc(db, 'bookings', b.id)));
   batch.delete(doc(db, 'program', id));
+  batch.update(catRef(), { ['schedule.' + id]: deleteField() });
   await batch.commit();
 }
 
