@@ -1050,7 +1050,7 @@ async function withRetry(fn) {
     try { return await fn(); }
     catch (e) {
       last = e;
-      if (!/aborted|resource-exhausted|unavailable|failed-precondition|deadline-exceeded/.test(String(e && e.code || ''))) throw e;
+      if (!/aborted|unavailable|failed-precondition|deadline-exceeded/.test(String(e && e.code || ''))) throw e;
       await new Promise(r => setTimeout(r, 400 * (i + 1) + Math.random() * 600));
     }
   }
