@@ -1347,11 +1347,9 @@ function admBookings() {
   const active = BF.date || BF.emp || BF.q;
   let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('allBookings', { n: rows.length })}${active ? ` <span class="muted small">/ ${all.length}</span>` : ''}</h2>
     <div class="right row noprint"><button class="btn ghost sm" id="b-csv">${t('csv')}</button><button class="btn ghost sm" onclick="window.print()">${t('print')}</button></div></div>
-    <div class="grid mt noprint">
-      <div><label>${t('date')}</label><select id="b-date"><option value="">${t('allDays')}</option>${dates.map(d => `<option value="${esc(d)}" ${BF.date === d ? 'selected' : ''}>${esc(fmtDate(d))}</option>`).join('')}</select></div>
+    <div class="grid mt noprint" style="grid-template-columns:minmax(0,420px)">
       <div><label>${t('employer')}</label><select id="b-emp"><option value="">${t('allEmployers')}</option>${emps.map(e => `<option value="${esc(e.id)}" ${BF.emp === e.id ? 'selected' : ''}>${esc(empLabel(e))}</option>`).join('')}</select></div>
-      <div><label>${t('thStudent')}</label><input id="b-q" value="${esc(BF.q)}" placeholder="${esc(t('searchStudent'))}"></div>
-    </div>${active ? `<div class="row mt noprint"><button class="btn ghost sm" id="b-clear">${t('clearFilters')}</button></div>` : ''}
+    </div>
     ${active ? `<div class="printonly small">${[BF.date && fmtDate(BF.date), BF.emp && empLabel(byId(P.employers, BF.emp)), BF.q && '“' + BF.q + '”'].filter(Boolean).map(esc).join(' · ')}</div>` : ''}`;
   if (!rows.length) return h + `<div class="empty">${t('noBookings')}</div></div>`;
   h += `<div style="overflow-x:auto" class="mt"><table><tr><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thRoom')}</th><th>${t('thEmployer')}</th><th>${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th><th>${t('thStatus')}</th></tr>`;
@@ -1443,10 +1441,8 @@ function bindAdmin() {
   on('st-save', () => act(() => setDoc(catRef(), { title: v('st-title').trim() }, { merge: true }), 'savedSettings'));
   on('b-csv', exportCsv);
   const bset = (k, v) => { BF[k] = v; drawAdmin(); };
-  const bd = document.getElementById('b-date'); if (bd) bd.onchange = () => bset('date', bd.value);
   const be = document.getElementById('b-emp'); if (be) be.onchange = () => bset('emp', be.value);
-  const bq = document.getElementById('b-q'); if (bq) bq.oninput = () => { BF.q = bq.value; preserve(drawAdmin); };
-  on('b-clear', () => { BF.date = ''; BF.emp = ''; BF.q = ''; drawAdmin(); });
+
   $app.querySelectorAll('[data-assign]').forEach(b => b.onclick = () => {
     const [rid, d] = b.dataset.assign.split('|');
     editing = null; drawAdmin();
