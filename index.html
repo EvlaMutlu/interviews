@@ -642,6 +642,14 @@ const empLabel = e => e.company ? (e.company + (e.name ? ' — ' + e.name : ''))
 const toMin = x => { const p = String(x || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
 const capOf = p => (+p.cap > 0 ? +p.cap : 0);
 const countOf = p => Math.max(0, (+p.nextNo || 0) - (+p.cancelled || 0));
+/* Gösterilen sıra: iptal edilenler düşülerek 1, 2, 3… diye ilerler (kayıttaki numara değişmez) */
+const rankFrom = (queue, gone) => Math.max(1, (+queue || 0) - (gone || []).filter(g => +g < +queue).length);
+/* Aynı görüşmedeki aktif kayıtlar arasındaki sıra (işveren ve yönetici ekranı) */
+function rankMap(bookings) {
+  const by = {}; bookings.forEach(b => (by[b.pid] = by[b.pid] || []).push(b));
+  const m = {}; Object.values(by).forEach(l => l.sort((x, y) => (+x.queue || 0) - (+y.queue || 0)).forEach((b, i) => m[b.id] = i + 1));
+  return m;
+}
 function toast(msg, isErr) {
   const el = document.createElement('div'); el.className = 'toast' + (isErr ? ' err' : ''); el.textContent = msg;
   document.body.appendChild(el); setTimeout(() => el.remove(), isErr ? 5000 : 2600);
@@ -779,6 +787,22 @@ async function syncSchedule() {
     if (!same) await updateDoc(catRef(), { schedule: want });
   } catch (e) { console.warn(e); }
 }
+/* Eski iptallerin numaralarını program belgelerine yaz (öğrenci ekranındaki sıra doğru görünsün) */
+let goneSynced = false;
+async function syncGone() {
+  if (goneSynced || !progLive) { if (!progLive) setTimeout(syncGone, 1500); return; }
+  goneSynced = true;
+  try {
+    const act = {}; A.bookings.forEach(b => (act[b.pid] = act[b.pid] || new Set()).add(+b.queue));
+    const bt = writeBatch(db); let n = 0;
+    progLive.forEach(p => {
+      const want = []; for (let q = 1; q <= (+p.nextNo || 0); q++) if (!(act[p.id] || new Set()).has(q)) want.push(q);
+      const cur = (p.gone || []).map(Number).sort((a, b) => a - b);
+      if (JSON.stringify(cur) !== JSON.stringify(want)) { bt.update(doc(db, 'program', p.id), { gone: want }); n++; }
+    });
+    if (n) await bt.commit();
+  } catch (e) { console.warn(e); goneSynced = false; }
+}
 async function migrateCatalog() {
   syncStudentCount();
   syncSchedule();
@@ -822,7 +846,7 @@ async function migrateCatalog() {
 function startAdmin() {
   stopAll(adminUnsubs);
   migrateCatalog();
-  adminUnsubs.push(onSnapshot(collection(db, 'bookings'), s => { A.bookings = list(s); liveRedraw(); }, e => toast(errText(e), true)));
+  adminUnsubs.push(onSnapshot(collection(db, 'bookings'), s => { A.bookings = list(s); if (!s.metadata || !s.metadata.fromCache) syncGone(); liveRedraw(); }, e => toast(errText(e), true)));
   adminUnsubs.push(onSnapshot(collection(db, 'employerPriv'), s => { A.priv = {}; s.docs.forEach(d => A.priv[d.id] = d.data()); liveRedraw(); }, e => toast(errText(e), true)));
 }
 async function startEmployer() {
@@ -938,9 +962,17 @@ async function startStudent() {
   if (ST.unsub) { try { ST.unsub(); } catch (e) {} ST.unsub = null; }
   if (!s.exists()) { ST.profile = false; return; }
   ST.profile = { uid: user.uid, ...s.data() };
-  ST.unsub = onSnapshot(query(collection(db, 'bookings'), where('uid', '==', user.uid)), q => { ST.bookings = list(q); liveRedraw(); }, e => toast(errText(e), true));
+  ST.unsub = onSnapshot(query(collection(db, 'bookings'), where('uid', '==', user.uid)), q => { ST.bookings = list(q); watchMyPrograms(); liveRedraw(); }, e => toast(errText(e), true));
 }
-function stopStudent() { if (ST.unsub) { try { ST.unsub(); } catch (e) {} } ST.unsub = null; ST.profile = null; ST.bookings = []; changing = null; }
+/* Öğrencinin sırası olan görüşmelerin (genelde 1-3 belge) iptal listesini dinle */
+const myProgUnsubs = {}, myProg = {};
+function watchMyPrograms() {
+  const need = new Set(ST.bookings.map(b => b.pid));
+  Object.keys(myProgUnsubs).forEach(pid => { if (!need.has(pid)) { try { myProgUnsubs[pid](); } catch (e) {} delete myProgUnsubs[pid]; delete myProg[pid]; } });
+  need.forEach(pid => { if (!myProgUnsubs[pid]) myProgUnsubs[pid] = onSnapshot(doc(db, 'program', pid), s => { myProg[pid] = s.data() || {}; liveRedraw(); }, () => {}); });
+}
+const myRank = b => rankFrom(b.queue, (myProg[b.pid] || {}).gone);
+function stopStudent() { if (ST.unsub) { try { ST.unsub(); } catch (e) {} } ST.unsub = null; ST.profile = null; ST.bookings = []; changing = null; ST.bookings = []; watchMyPrograms(); }
 
 function studentAuthCard() {
   const tab = authTab;
@@ -1034,7 +1066,7 @@ function drawStudent() {
     else {
       html += `<div style="overflow-x:auto"><table><tr><th>${t('queueNo')}</th><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thEmployer')}</th><th>${t('thRoom')}</th><th></th></tr>`;
       myBookings.map(b => ({ b, p: byId(P.program, b.pid) })).sort((x, y) => ((x.p.date || '') + (x.p.start || '')).localeCompare((y.p.date || '') + (y.p.start || ''))).forEach(({ b, p }) => {
-        html += `<tr><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(fmtDate(p.date))}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(empLabel(byId(P.employers, b.employerId)))}</td><td>${esc(roomOf(p).name)}</td>
+        html += `<tr><td><span class="qno">${esc(myRank(b))}</span></td><td>${esc(fmtDate(p.date))}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(empLabel(byId(P.employers, b.employerId)))}</td><td>${esc(roomOf(p).name)}</td>
         <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-change="${esc(b.id)}">${t('change')}</button> <button class="btn danger sm" data-cancel="${esc(b.id)}">${t('cancel')}</button></td></tr>`;
       });
       html += `</table></div>`;
@@ -1058,7 +1090,7 @@ function drawStudent() {
       const n = countOf(p), cap = capOf(p), mine = mineBy[p.id];
       const isFull = cap && n >= cap;
       let action = '';
-      if (mine) action = `<span class="qno big">${t('youAre', { n: esc(mine.queue) })}</span>`;
+      if (mine) action = `<span class="qno big">${t('youAre', { n: esc(myRank(mine)) })}</span>`;
       else if (!me) action = '';
       else if (isFull) action = `<button class="btn" disabled>${t('full')}</button>`;
       else if (chg) action = (myEmp.has(p.employerId) && p.employerId !== chg.employerId) ? '' : `<button class="btn" data-pid="${esc(p.id)}">${t('moveHere')}</button>`;
@@ -1096,13 +1128,13 @@ function drawStudent() {
         let nb;
         if (p.employerId === chg.employerId) { await cancelBooking(chg.id); nb = await joinQueue(p.id, me); }
         else { nb = await joinQueue(p.id, me); await cancelBooking(chg.id); }
-        changing = null; toast(t('changed', { n: nb.queue }));
+        changing = null; toast(t('changed', { n: nb.rank }));
       } catch (err) { toast(errText(err), true); }
       busy(0); return liveRedraw();
     }
     if (!await confirmBox(t('confirmTitle'), info + `<p class="muted small">${esc(me.name)}${me.dept ? ' · ' + esc(me.dept) : ''}</p><p class="muted small">${t('privacyNote')}</p>`, t('book'))) return;
     busy(1);
-    try { const nb = await joinQueue(p.id, me); toast(t('bookedNo', { n: nb.queue })); }
+    try { const nb = await joinQueue(p.id, me); toast(t('bookedNo', { n: nb.rank })); }
     catch (err) { toast(errText(err), true); }
     busy(0);
   });
@@ -1137,7 +1169,7 @@ async function joinQueueOnce(pid, me) {
       name: me.name, no: me.no, dept: me.dept || '', createdAt: serverTimestamp() };
     tx.update(pref, { nextNo, lastJoin: bid });
     tx.set(doc(db, 'bookings', bid), data);
-    return { id: bid, ...data };
+    return { id: bid, ...data, rank: rankFrom(nextNo, p.gone) };
   });
 }
 async function cancelBooking(bid) { return withRetry(() => cancelBookingOnce(bid)); }
@@ -1148,7 +1180,7 @@ async function cancelBookingOnce(bid) {
     if (!bs.exists()) return;
     const pref = doc(db, 'program', bs.data().pid);
     const ps = await tx.get(pref);
-    if (ps.exists()) tx.update(pref, { cancelled: (+ps.data().cancelled || 0) + 1, lastCancel: bid });
+    if (ps.exists()) tx.update(pref, { cancelled: (+ps.data().cancelled || 0) + 1, lastCancel: bid, gone: (ps.data().gone || []).concat([bs.data().queue]) });
     tx.delete(bref);
   });
 }
@@ -1230,7 +1262,7 @@ function drawEmployer() {
     html += `<div class="card print-block"><h3>${esc(fmtDate(p.date))}</h3>
       <div class="muted" style="margin-bottom:10px"><span class="pill">${esc(room.name || '-')}</span> ${esc(room.note || '')} · ${esc(p.start)}–${esc(p.end)}${cap ? ' · ' + t('capLeft', { n: rows.length, c: cap }) : ''}</div>
       ${rows.length ? `<div style="overflow-x:auto"><table><tr><th style="width:90px">${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th><th>${t('thStatus')}</th></tr>
-      ${rows.map(b => `<tr class="${b.status === 'done' ? 'row-done' : b.status === 'noshow' ? 'row-noshow' : ''}"><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td>
+      ${rows.map((b, i) => `<tr class="${b.status === 'done' ? 'row-done' : b.status === 'noshow' ? 'row-noshow' : ''}"><td><span class="qno">${i + 1}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td>
         <td style="white-space:nowrap"><span class="noprint"><button class="stbtn ${b.status === 'done' ? 'on done' : ''}" data-st="${esc(b.id)}|done">${t('stDone')}</button> <button class="stbtn ${b.status === 'noshow' ? 'on noshow' : ''}" data-st="${esc(b.id)}|noshow">${t('stNoshow')}</button></span>
         <span class="printonly">${b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : ''}</span></td></tr>`).join('')}
       </table></div>` : `<div class="muted">${t('noBookings')}</div>`}</div>`;
@@ -1353,8 +1385,9 @@ function admBookings() {
     ${active ? `<div class="printonly small">${[BF.date && fmtDate(BF.date), BF.emp && empLabel(byId(P.employers, BF.emp)), BF.q && '“' + BF.q + '”'].filter(Boolean).map(esc).join(' · ')}</div>` : ''}`;
   if (!rows.length) return h + `<div class="empty">${t('noBookings')}</div></div>`;
   h += `<div style="overflow-x:auto" class="mt"><table><tr><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thRoom')}</th><th>${t('thEmployer')}</th><th>${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th><th>${t('thStatus')}</th></tr>`;
+  const rk = rankMap(A.bookings);
   rows.forEach(({ b, p, e, r }) => {
-    h += `<tr><td>${esc(p.date)}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(r.name)}</td><td>${esc(empLabel(e))}</td><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td><td>${b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : ''}</td></tr>`;
+    h += `<tr><td>${esc(p.date)}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(r.name)}</td><td>${esc(empLabel(e))}</td><td><span class="qno">${rk[b.id] || ''}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td><td>${b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : ''}</td></tr>`;
   });
   return h + `</table></div></div>`;
 }
@@ -1465,9 +1498,10 @@ function bindAdmin() {
 }
 
 function exportCsv() {
+  const rk = rankMap(A.bookings);
   const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
   const when = b => { try { return b.createdAt && b.createdAt.toDate ? b.createdAt.toDate().toLocaleString(t('_locale')) : ''; } catch (e) { return ''; } };
-  const lines = [t('csvHead').map(q).join(';')].concat(filteredBookingRows().map(({ b, p, e, r }) => [p.date, (p.start || '') + '-' + (p.end || ''), r.name, e.company, e.name, b.queue, b.name, b.dept, b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : '', when(b)].map(q).join(';')));
+  const lines = [t('csvHead').map(q).join(';')].concat(filteredBookingRows().map(({ b, p, e, r }) => [p.date, (p.start || '') + '-' + (p.end || ''), r.name, e.company, e.name, rk[b.id] || '', b.name, b.dept, b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : '', when(b)].map(q).join(';')));
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'randevular.csv'; a.click();
 }

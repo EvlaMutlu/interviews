@@ -89,7 +89,9 @@ service cloud.firestore {
       let o = resource.data;
       let n = request.resource.data;
       let bid = n.lastCancel;
-      return n.diff(o).affectedKeys().hasOnly(['cancelled', 'lastCancel'])
+      return (n.diff(o).affectedKeys().hasOnly(['cancelled', 'lastCancel'])
+          || (n.diff(o).affectedKeys().hasOnly(['cancelled', 'lastCancel', 'gone'])
+              && n.gone == o.get('gone', []).concat([get(bookingPath(bid)).data.queue])))
         && n.cancelled == o.cancelled + 1
         && bid is string
         && exists(bookingPath(bid))
