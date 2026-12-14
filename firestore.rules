@@ -102,7 +102,10 @@ service cloud.firestore {
       allow read: if isAdmin() || (request.auth != null &&
         (resource.data.employerUid == request.auth.uid || resource.data.uid == request.auth.uid));
       allow create: if validBooking(bid);
-      allow update: if isAdmin();
+      // İşveren yalnızca kendi listesindeki öğrencinin görüşme durumunu işaretleyebilir
+      allow update: if isAdmin() || (request.auth != null && resource.data.employerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['', 'done', 'noshow']);
       // Sırayı yalnızca öğrencinin kendisi iptal edebilir
       allow delete: if (request.auth != null && resource.data.uid == request.auth.uid &&
         getAfter(programPath(resource.data.pid)).data.lastCancel == bid &&

@@ -61,6 +61,12 @@
   .modal h3{margin:0 0 10px}
   .right{margin-left:auto}
   .langs button{padding:8px 10px;font-size:13px}
+  .stbtn{border:1px solid #cfd4dc;background:#fff;color:#475467;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+  .stbtn.on.done{background:var(--ok);border-color:var(--ok);color:#fff}
+  .stbtn.on.noshow{background:#b42318;border-color:#b42318;color:#fff}
+  tr.row-done td{background:#f0faf4} tr.row-noshow td{background:#fdf3f2}
+  .pill.st-done{background:var(--ok-soft);color:var(--ok)} .pill.st-noshow{background:#fdecea;color:#b42318}
+  .printonly{display:none}
   .pinnote{background:#fdecea;border:1px solid #f5c2bd;color:#8a1c12;padding:10px 14px;border-radius:10px;font-size:14px}
   .shadow-info{background:#f6f1fc;border-color:#dccbf1}
   .shadow-info h3{color:#5b2f91}
@@ -89,6 +95,7 @@
     header,.noprint,.tabs,.demo{display:none!important}
     body{background:#fff} .card{border:0;padding:0} main{padding:0}
     .print-block{page-break-inside:avoid;margin-bottom:18px}
+    .printonly{display:inline}
   }
 </style>
 </head>
@@ -170,7 +177,7 @@ const I18N = {
     delRoomT: 'Odayı sil', delRoomQ: 'Bu oda silinsin mi?', delEmpT: 'İşvereni sil', delEmpQ: 'Bu işveren silinsin mi?',
     delBookQ: 'Bu öğrencinin randevusu silinsin mi?', delProgT: 'Programı sil', delProgQ: 'Bu atama programdan kaldırılsın mı?',
     hasBookT: 'Randevular da silinecek', hasBookQ: 'Bu görüşmeye ait <b>{n}</b> öğrenci randevusu var. Program ile birlikte bu randevular da silinecek.', delAnyway: 'Yine de sil',
-    csvHead: ['Tarih', 'Görüşme saatleri', 'Oda', 'Firma', 'Yetkili', 'Sıra No', 'Öğrenci', 'Bölüm', 'Kayıt zamanı'],
+    csvHead: ['Tarih', 'Görüşme saatleri', 'Oda', 'Firma', 'Yetkili', 'Sıra No', 'Öğrenci', 'Bölüm', 'Durum', 'Kayıt zamanı'],
     errNetwork: 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
     errNameNo: 'Ad soyad ve öğrenci numarası zorunludur.', errEmpBusy: 'Bu işveren o gün bu saatlerde başka bir odada.',
     errEmpInUse: 'Bu işverenin programı var. Önce programdan kaldırın.', errSameEmp: 'Bu işverenle zaten bir görüşmeniz var.',
@@ -283,7 +290,13 @@ const I18N = {
     shadowRules: 'Yönergenin tamamı',
     errBusy: 'Şu anda çok fazla istek var. Lütfen birkaç dakika sonra tekrar deneyin.',
     statOrgs: 'Gelecek kurum sayısı',
-    pinNote: '<b>Şifrenizi mutlaka not alın.</b> Sisteme daha sonra tekrar girmek, sıranızı görmek veya değiştirmek için aynı ad soyad ve şifreyi kullanacaksınız.'
+    pinNote: '<b>Şifrenizi mutlaka not alın.</b> Sisteme daha sonra tekrar girmek, sıranızı görmek veya değiştirmek için aynı ad soyad ve şifreyi kullanacaksınız.',
+    thStatus: 'Durum',
+    stDone: 'Görüşüldü',
+    stNoshow: 'Gelmedi',
+    nDone: 'Görüşülen öğrenci: {n}',
+    nNoshow: 'Gelmeyen: {n}',
+    statusHint: 'İsterseniz her öğrenci için "Görüşüldü" veya "Gelmedi" seçebilirsiniz (zorunlu değil). Seçimi kaldırmak için aynı düğmeye tekrar basın.'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -318,7 +331,7 @@ const I18N = {
     delRoomT: 'Delete room', delRoomQ: 'Delete this room?', delEmpT: 'Delete employer', delEmpQ: 'Delete this employer?',
     delBookQ: 'Delete this student\'s appointment?', delProgT: 'Delete schedule entry', delProgQ: 'Remove this assignment from the schedule?',
     hasBookT: 'Appointments will also be deleted', hasBookQ: 'This interview has <b>{n}</b> student appointment(s). They will be deleted together with the schedule entry.', delAnyway: 'Delete anyway',
-    csvHead: ['Date', 'Interview hours', 'Room', 'Company', 'Contact', 'Queue no.', 'Student', 'Department', 'Booked at'],
+    csvHead: ['Date', 'Interview hours', 'Room', 'Company', 'Contact', 'Queue no.', 'Student', 'Department', 'Status', 'Booked at'],
     errNetwork: 'Could not reach the server. Check your internet connection and try again.',
     errNameNo: 'Full name and student ID are required.', errEmpBusy: 'This employer is already in another room at these times on that day.',
     errEmpInUse: 'This employer has a schedule. Remove it from the schedule first.', errSameEmp: 'You already have an interview with this employer.',
@@ -431,7 +444,13 @@ const I18N = {
     shadowRules: 'Full regulation',
     errBusy: 'There are too many requests right now. Please try again in a few minutes.',
     statOrgs: 'Visiting organisations',
-    pinNote: '<b>Be sure to write down your password.</b> You will need the same name and password to log in again, see your queue number or change it.'
+    pinNote: '<b>Be sure to write down your password.</b> You will need the same name and password to log in again, see your queue number or change it.',
+    thStatus: 'Status',
+    stDone: 'Interviewed',
+    stNoshow: 'No-show',
+    nDone: 'Interviewed: {n}',
+    nNoshow: 'No-shows: {n}',
+    statusHint: 'Optionally mark each student as "Interviewed" or "No-show". Tap the same button again to clear it.'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -466,7 +485,7 @@ const I18N = {
     delRoomT: 'Удаление комнаты', delRoomQ: 'Удалить эту комнату?', delEmpT: 'Удаление работодателя', delEmpQ: 'Удалить этого работодателя?',
     delBookQ: 'Удалить запись этого студента?', delProgT: 'Удаление из расписания', delProgQ: 'Убрать это назначение из расписания?',
     hasBookT: 'Записи тоже будут удалены', hasBookQ: 'На это собеседование записано студентов: <b>{n}</b>. Их записи будут удалены вместе с назначением.', delAnyway: 'Всё равно удалить',
-    csvHead: ['Дата', 'Часы собеседований', 'Комната', 'Компания', 'Контакт', '№ в очереди', 'Студент', 'Специальность', 'Время записи'],
+    csvHead: ['Дата', 'Часы собеседований', 'Комната', 'Компания', 'Контакт', '№ в очереди', 'Студент', 'Специальность', 'Статус', 'Время записи'],
     errNetwork: 'Не удалось связаться с сервером. Проверьте подключение к интернету и попробуйте ещё раз.',
     errNameNo: 'Имя, фамилия и номер студента обязательны.', errEmpBusy: 'В эти часы этот работодатель уже находится в другой комнате.',
     errEmpInUse: 'У этого работодателя есть расписание. Сначала уберите его из расписания.', errSameEmp: 'У вас уже есть собеседование с этим работодателем.',
@@ -579,7 +598,13 @@ const I18N = {
     shadowRules: 'Полный текст положения',
     errBusy: 'Сейчас слишком много запросов. Пожалуйста, попробуйте снова через несколько минут.',
     statOrgs: 'Организаций-участников',
-    pinNote: '<b>Обязательно запишите свой пароль.</b> Те же имя и пароль понадобятся, чтобы снова войти, увидеть свой номер в очереди или изменить запись.'
+    pinNote: '<b>Обязательно запишите свой пароль.</b> Те же имя и пароль понадобятся, чтобы снова войти, увидеть свой номер в очереди или изменить запись.',
+    thStatus: 'Статус',
+    stDone: 'Собеседование проведено',
+    stNoshow: 'Не пришёл',
+    nDone: 'Проведено собеседований: {n}',
+    nNoshow: 'Не пришли: {n}',
+    statusHint: 'При желании отметьте каждого студента: «Собеседование проведено» или «Не пришёл». Чтобы снять отметку, нажмите ту же кнопку ещё раз.'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -1182,7 +1207,10 @@ function drawEmployer() {
   let html = `<div class="card"><div class="row"><div><h2 style="margin:0">${esc(employer.company || employer.name)}</h2>
     <div class="muted">${esc(employer.company ? employer.name : '')}</div></div>
     <div class="right row noprint"><span class="pill">● ${t('live')}</span><button class="btn ghost sm" onclick="window.print()">${t('print')}</button><button class="btn ghost sm" id="e-out">${t('logout')}</button></div></div>
-    <div class="mt"><span class="pill">${t('nBooked', { n: bookings.length })}</span></div></div>`;
+    <div class="mt row" style="gap:8px"><span class="pill">${t('nBooked', { n: bookings.length })}</span>
+      <span class="pill st-done">${t('nDone', { n: bookings.filter(b => b.status === 'done').length })}</span>
+      <span class="pill st-noshow">${t('nNoshow', { n: bookings.filter(b => b.status === 'noshow').length })}</span></div>
+    <div class="muted small mt noprint">${t('statusHint')}</div></div>`;
   html += `<div class="card noprint helpers"><span>${t('helpersText')}</span> <a class="btn ghost sm" href="${HELPERS_URL}" target="_blank" rel="noopener">${t('helpersBtn')}</a></div>`;
   html += `<div class="card noprint survey"><span>${t('surveyEmpText')}</span> <a class="btn sm" href="${SURVEY_EMP_URL}" target="_blank" rel="noopener">${t('surveyBtn')}</a></div>`;
   if (!program.length) html += `<div class="card empty">${t('noEmpProgram')}</div>`;
@@ -1192,12 +1220,22 @@ function drawEmployer() {
     const cap = capOf(p);
     html += `<div class="card print-block"><h3>${esc(fmtDate(p.date))}</h3>
       <div class="muted" style="margin-bottom:10px"><span class="pill">${esc(room.name || '-')}</span> ${esc(room.note || '')} · ${esc(p.start)}–${esc(p.end)}${cap ? ' · ' + t('capLeft', { n: rows.length, c: cap }) : ''}</div>
-      ${rows.length ? `<div style="overflow-x:auto"><table><tr><th style="width:90px">${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th></tr>
-      ${rows.map(b => `<tr><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td></tr>`).join('')}
+      ${rows.length ? `<div style="overflow-x:auto"><table><tr><th style="width:90px">${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th><th>${t('thStatus')}</th></tr>
+      ${rows.map(b => `<tr class="${b.status === 'done' ? 'row-done' : b.status === 'noshow' ? 'row-noshow' : ''}"><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td>
+        <td style="white-space:nowrap"><span class="noprint"><button class="stbtn ${b.status === 'done' ? 'on done' : ''}" data-st="${esc(b.id)}|done">${t('stDone')}</button> <button class="stbtn ${b.status === 'noshow' ? 'on noshow' : ''}" data-st="${esc(b.id)}|noshow">${t('stNoshow')}</button></span>
+        <span class="printonly">${b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : ''}</span></td></tr>`).join('')}
       </table></div>` : `<div class="muted">${t('noBookings')}</div>`}</div>`;
   });
   $app.innerHTML = html;
   document.getElementById('e-out').onclick = logout;
+  $app.querySelectorAll('[data-st]').forEach(btn => btn.onclick = async () => {
+    const [id, st] = btn.dataset.st.split('|');
+    const b = E.bookings.find(x => x.id === id); if (!b) return;
+    const next = b.status === st ? '' : st;   /* aynı düğmeye tekrar basmak işareti kaldırır */
+    const prev = b.status || ''; b.status = next; preserve(drawEmployer);
+    try { await updateDoc(doc(db, 'bookings', id), { status: next }); }
+    catch (e) { b.status = prev; preserve(drawEmployer); toast(errText(e), true); }
+  });
 }
 
 /* ================= YÖNETİCİ ================= */
@@ -1291,9 +1329,9 @@ function admBookings() {
   let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('allBookings', { n: rows.length })}</h2>
     <div class="right row noprint"><button class="btn ghost sm" id="b-csv">${t('csv')}</button><button class="btn ghost sm" onclick="window.print()">${t('print')}</button></div></div>`;
   if (!rows.length) return h + `<div class="empty">${t('noBookings')}</div></div>`;
-  h += `<div style="overflow-x:auto" class="mt"><table><tr><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thRoom')}</th><th>${t('thEmployer')}</th><th>${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th></tr>`;
+  h += `<div style="overflow-x:auto" class="mt"><table><tr><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thRoom')}</th><th>${t('thEmployer')}</th><th>${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th><th>${t('thStatus')}</th></tr>`;
   rows.forEach(({ b, p, e, r }) => {
-    h += `<tr><td>${esc(p.date)}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(r.name)}</td><td>${esc(empLabel(e))}</td><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td></tr>`;
+    h += `<tr><td>${esc(p.date)}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(r.name)}</td><td>${esc(empLabel(e))}</td><td><span class="qno">${esc(b.queue)}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td><td>${b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : ''}</td></tr>`;
   });
   return h + `</table></div></div>`;
 }
@@ -1403,7 +1441,7 @@ function bindAdmin() {
 function exportCsv() {
   const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
   const when = b => { try { return b.createdAt && b.createdAt.toDate ? b.createdAt.toDate().toLocaleString(t('_locale')) : ''; } catch (e) { return ''; } };
-  const lines = [t('csvHead').map(q).join(';')].concat(bookingRows().map(({ b, p, e, r }) => [p.date, (p.start || '') + '-' + (p.end || ''), r.name, e.company, e.name, b.queue, b.name, b.dept, when(b)].map(q).join(';')));
+  const lines = [t('csvHead').map(q).join(';')].concat(bookingRows().map(({ b, p, e, r }) => [p.date, (p.start || '') + '-' + (p.end || ''), r.name, e.company, e.name, b.queue, b.name, b.dept, b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : '', when(b)].map(q).join(';')));
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'randevular.csv'; a.click();
 }
