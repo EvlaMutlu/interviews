@@ -197,6 +197,16 @@ const I18N = {
     cap: 'Kontenjan (boş = sınırsız)',
     hours: 'Görüşme saatleri',
     errFull: 'Bu görüşmenin kontenjanı doldu.',
+    errClosed: 'Bu görüşme iptal edildi, sıra alınamaz.',
+    closedLbl: 'İptal – işveren gelmiyor',
+    closedInfo: 'Bu görüşme iptal edildi. Yeni sıra alınamaz.',
+    closedMine: 'İptal edildi: işveren gelmiyor. Bu kaydı iptal edip başka bir görüşmeye sıra alabilirsiniz.',
+    closeBtn: 'Gelmiyor (kapat)',
+    reopenBtn: 'Yeniden aç',
+    closeQ: 'Bu görüşme kapatılsın mı? Öğrenciler artık sıra alamaz. Sırası olan öğrencilerin kayıtları silinmez; ekranlarında "iptal edildi" uyarısı görünür.',
+    reopenQ: 'Bu görüşme yeniden sıra almaya açılsın mı?',
+    closedOk: 'Görüşme kapatıldı',
+    reopened: 'Görüşme yeniden açıldı',
     errEndAfter: 'Bitiş saati başlangıçtan sonra olmalı.',
     errCap: 'Kontenjan pozitif bir sayı olmalı (sınırsız için boş bırakın).',
     setupNeeded: 'Site henüz Firebase\'e bağlanmadı.',
@@ -354,6 +364,16 @@ const I18N = {
     cap: 'Capacity (blank = unlimited)',
     hours: 'Interview hours',
     errFull: 'This interview is full.',
+    errClosed: 'This interview has been cancelled; you cannot join it.',
+    closedLbl: 'Cancelled – employer not attending',
+    closedInfo: 'This interview has been cancelled. No new bookings.',
+    closedMine: 'Cancelled: the employer is not attending. You can cancel this booking and join another interview.',
+    closeBtn: 'Not attending (close)',
+    reopenBtn: 'Reopen',
+    closeQ: 'Close this interview? Students will no longer be able to join. Existing bookings are kept and students see a "cancelled" notice.',
+    reopenQ: 'Reopen this interview for bookings?',
+    closedOk: 'Interview closed',
+    reopened: 'Interview reopened',
     errEndAfter: 'End time must be after the start time.',
     errCap: 'Capacity must be a positive number (leave blank for unlimited).',
     setupNeeded: 'The site is not connected to Firebase yet.',
@@ -511,6 +531,16 @@ const I18N = {
     cap: 'Количество мест (пусто — без ограничений)',
     hours: 'Часы собеседований',
     errFull: 'Мест на это собеседование больше нет.',
+    errClosed: 'Это собеседование отменено, записаться нельзя.',
+    closedLbl: 'Отменено – работодатель не придёт',
+    closedInfo: 'Это собеседование отменено. Новая запись невозможна.',
+    closedMine: 'Отменено: работодатель не придёт. Вы можете отменить эту запись и записаться на другое собеседование.',
+    closeBtn: 'Не придёт (закрыть)',
+    reopenBtn: 'Открыть снова',
+    closeQ: 'Закрыть это собеседование? Студенты больше не смогут записаться. Существующие записи сохраняются, студенты видят пометку «отменено».',
+    reopenQ: 'Снова открыть запись на это собеседование?',
+    closedOk: 'Собеседование закрыто',
+    reopened: 'Собеседование снова открыто',
     errEndAfter: 'Время окончания должно быть позже времени начала.',
     errCap: 'Количество мест должно быть положительным числом (оставьте пустым, если без ограничений).',
     setupNeeded: 'Сайт ещё не подключён к Firebase.',
@@ -641,6 +671,8 @@ const byId = (list, id) => list.find(x => x.id === id) || {};
 const empLabel = e => e.company ? (e.company + (e.name ? ' — ' + e.name : '')) : (e.name || '');
 const toMin = x => { const p = String(x || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
 const capOf = p => (+p.cap > 0 ? +p.cap : 0);
+/* Kapatılmış görüşme (işveren gelmiyor): kontenjan -1 olarak saklanır, kurallar yeni sıra almayı zaten engeller */
+const isClosed = p => +(p || {}).cap < 0;
 const countOf = p => Math.max(0, (+p.nextNo || 0) - (+p.cancelled || 0));
 /* Gösterilen sıra: iptal edilenler düşülerek 1, 2, 3… diye ilerler (kayıttaki numara değişmez) */
 const rankFrom = (queue, gone) => Math.max(1, (+queue || 0) - (gone || []).filter(g => +g < +queue).length);
@@ -904,7 +936,7 @@ function drawPublicProgram() {
   const g = groupByDate(P.program.filter(p => progDate === 'all' || p.date === progDate));
   const allRooms = P.rooms.slice().sort((a, b) => cmp(a.name, b.name));
   let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('schedule')}</h2><button class="btn ghost sm right noprint" onclick="window.print()">${t('print')}</button></div>`;
-  const shownProg = P.program.filter(p => progDate === 'all' || p.date === progDate);
+  const shownProg = P.program.filter(p => (progDate === 'all' || p.date === progDate) && !isClosed(p));
   /* "Reserved for ..." gibi yer tutucu kayıtlar gelecek kişi sayısına katılmaz */
   const isPlaceholder = e => /reserved for/i.test(empLabel(e));
   const guests = new Set(shownProg.filter(p => !isPlaceholder(byId(P.employers, p.employerId))).map(p => p.employerId)).size;
@@ -912,7 +944,7 @@ function drawPublicProgram() {
   /* Kurum = firma adı (büyük/küçük harf ve sondaki "2", "3" gibi sıra numarası dikkate alınmaz) */
   const orgKey = e => String(e.company || e.name || '').toLocaleLowerCase('tr').replace(/\s+\d$/, '').replace(/\s+/g, ' ').trim();
   const orgs = new Set(shownProg.map(p => byId(P.employers, p.employerId)).filter(e => !isPlaceholder(e)).map(orgKey).filter(Boolean)).size;
-  const allQueued = P.program.reduce((s, p) => s + countOf(p), 0);
+  const allQueued = P.program.filter(p => !isClosed(p)).reduce((s, p) => s + countOf(p), 0);
   const stu = P.students;
   const perStu = stu ? (allQueued / stu).toLocaleString(t('_locale'), { maximumFractionDigits: 1 }) : '–';
   h += `<div class="stats mt"><div class="stat"><div class="stat-n">${orgs}</div><div class="stat-l">${t('statOrgs')}</div></div>
@@ -933,7 +965,7 @@ function drawPublicProgram() {
     rowsD.sort((x, y) => cmp(x.name, y.name) || x.start.localeCompare(y.start)).forEach(({ p, r }) => {
       if (r) { h += `<tr class="free-room"><td><b>${esc(r.name)}</b></td><td class="free" colspan="3">${t('available')}</td></tr>`; return; }
       const e = byId(P.employers, p.employerId);
-      h += `<tr><td><b>${esc(roomOf(p).name)}</b></td><td>${esc(empLabel(e))}${(e.types || []).length ? `<div style="margin-top:3px">${typeBadges(e)}</div>` : ''}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${countOf(p)}</td></tr>`;
+      h += `<tr><td><b>${esc(roomOf(p).name)}</b></td><td>${esc(empLabel(e))}${(e.types || []).length ? `<div style="margin-top:3px">${typeBadges(e)}</div>` : ''}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${isClosed(p) ? `<span class="pill st-noshow">${t('closedLbl')}</span>` : countOf(p)}</td></tr>`;
     });
     h += `</table></div>`;
   }
@@ -1066,7 +1098,7 @@ function drawStudent() {
     else {
       html += `<div style="overflow-x:auto"><table><tr><th>${t('queueNo')}</th><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thEmployer')}</th><th>${t('thRoom')}</th><th></th></tr>`;
       myBookings.map(b => ({ b, p: byId(P.program, b.pid) })).sort((x, y) => ((x.p.date || '') + (x.p.start || '')).localeCompare((y.p.date || '') + (y.p.start || ''))).forEach(({ b, p }) => {
-        html += `<tr><td><span class="qno">${esc(myRank(b))}</span></td><td>${esc(fmtDate(p.date))}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(empLabel(byId(P.employers, b.employerId)))}</td><td>${esc(roomOf(p).name)}</td>
+        html += `<tr><td><span class="qno">${esc(myRank(b))}</span></td><td>${esc(fmtDate(p.date))}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(empLabel(byId(P.employers, b.employerId)))}</td><td>${esc(roomOf(p).name)}${isClosed(p) ? `<div class="small" style="color:#b42318;font-weight:600">${t('closedMine')}</div>` : ''}</td>
         <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-change="${esc(b.id)}">${t('change')}</button> <button class="btn danger sm" data-cancel="${esc(b.id)}">${t('cancel')}</button></td></tr>`;
       });
       html += `</table></div>`;
@@ -1090,15 +1122,17 @@ function drawStudent() {
       const n = countOf(p), cap = capOf(p), mine = mineBy[p.id];
       const isFull = cap && n >= cap;
       let action = '';
-      if (mine) action = `<span class="qno big">${t('youAre', { n: esc(myRank(mine)) })}</span>`;
+      if (mine && isClosed(p)) action = `<span class="pill st-noshow">${t('closedLbl')}</span>`;
+      else if (mine) action = `<span class="qno big">${t('youAre', { n: esc(myRank(mine)) })}</span>`;
       else if (!me) action = '';
+      else if (isClosed(p)) action = `<span class="pill st-noshow">${t('closedLbl')}</span>`;
       else if (isFull) action = `<button class="btn" disabled>${t('full')}</button>`;
       else if (chg) action = (myEmp.has(p.employerId) && p.employerId !== chg.employerId) ? '' : `<button class="btn" data-pid="${esc(p.id)}">${t('moveHere')}</button>`;
       else if (!myEmp.has(p.employerId)) action = `<button class="btn" data-pid="${esc(p.id)}">${t('joinQueue')}</button>`;
       html += `<div class="card" style="margin:0"><div class="who"><div><div class="firm">${esc(e.company || e.name)}</div>${(e.types || []).length ? `<div style="margin:4px 0 2px">${typeBadges(e)}</div>` : ''}
         ${e.company && e.name ? `<div class="muted small">${esc(e.name)}</div>` : ''}</div>
         <div><span class="pill">${esc(room.name || '-')}</span> <span class="muted small">${esc(p.start)}–${esc(p.end)}</span></div></div>
-        <div class="row mt" style="align-items:center"><div class="muted small">${P.countsKnown ? (cap ? t('capLeft', { n, c: cap }) : t('inQueue', { n })) : ''}</div><div class="right">${action}</div></div></div>`;
+        <div class="row mt" style="align-items:center"><div class="muted small">${isClosed(p) ? t('closedInfo') : P.countsKnown ? (cap ? t('capLeft', { n, c: cap }) : t('inQueue', { n })) : ''}</div><div class="right">${action}</div></div></div>`;
     });
     html += `</div>`;
   }
@@ -1164,6 +1198,7 @@ async function joinQueueOnce(pid, me) {
     const bid = p.employerId + '_' + me.no;
     const cs = await tx.get(catRef());
     const nextNo = (+p.nextNo || 0) + 1;
+    if (isClosed(p)) throw { code: 'errClosed' };
     if (capOf(p) && nextNo - (+p.cancelled || 0) > capOf(p)) throw { code: 'errFull' };
     const data = { pid, employerId: p.employerId, employerUid: ((((cs.data() || {}).employers) || {})[p.employerId] || {}).uid || '', uid: me.uid, queue: nextNo,
       name: me.name, no: me.no, dept: me.dept || '', createdAt: serverTimestamp() };
@@ -1260,7 +1295,7 @@ function drawEmployer() {
     const rows = bookings.filter(b => b.pid === p.id).sort((x, y) => (+x.queue || 0) - (+y.queue || 0));
     const cap = capOf(p);
     html += `<div class="card print-block"><h3>${esc(fmtDate(p.date))}</h3>
-      <div class="muted" style="margin-bottom:10px"><span class="pill">${esc(room.name || '-')}</span> ${esc(room.note || '')} · ${esc(p.start)}–${esc(p.end)}${cap ? ' · ' + t('capLeft', { n: rows.length, c: cap }) : ''}</div>
+      <div class="muted" style="margin-bottom:10px"><span class="pill">${esc(room.name || '-')}</span> ${esc(room.note || '')} · ${esc(p.start)}–${esc(p.end)}${cap ? ' · ' + t('capLeft', { n: rows.length, c: cap }) : ''}${isClosed(p) ? ` · <span class="pill st-noshow">${t('closedLbl')}</span>` : ''}</div>
       ${rows.length ? `<div style="overflow-x:auto"><table><tr><th style="width:90px">${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th><th>${t('thStatus')}</th></tr>
       ${rows.map((b, i) => `<tr class="${b.status === 'done' ? 'row-done' : b.status === 'noshow' ? 'row-noshow' : ''}"><td><span class="qno">${i + 1}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td>
         <td style="white-space:nowrap"><span class="noprint"><button class="stbtn ${b.status === 'done' ? 'on done' : ''}" data-st="${esc(b.id)}|done">${t('stDone')}</button> <button class="stbtn ${b.status === 'noshow' ? 'on noshow' : ''}" data-st="${esc(b.id)}|noshow">${t('stNoshow')}</button></span>
@@ -1331,7 +1366,7 @@ function admProgram() {
       if (r) { h += freeRow(r, d); return; }
       const rm = roomOf(p);
       h += `<tr><td><b>${esc(rm.name)}</b>${rm.note ? `<div class="muted small">${esc(rm.note)}</div>` : ''}</td><td>${esc(empLabel(byId(P.employers, p.employerId)))}</td><td>${esc(p.start)}–${esc(p.end)}</td>
-        <td>${countOf(p)}${capOf(p) ? ' / ' + capOf(p) : ''}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="program:${esc(p.id)}">${t('edit')}</button> ${countOf(p) > 0 || A.bookings.some(b => b.pid === p.id) ? `<button class="btn danger sm" disabled title="${esc(t('errProgHasBookings'))}">${t('del')}</button>` : `<button class="btn danger sm" data-delprog="${esc(p.id)}">${t('del')}</button>`}</td></tr>`;
+        <td>${countOf(p)}${capOf(p) ? ' / ' + capOf(p) : ''}${isClosed(p) ? ` <span class="pill st-noshow">${t('closedLbl')}</span>` : ''}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="program:${esc(p.id)}">${t('edit')}</button> <button class="btn ghost sm" data-close="${esc(p.id)}">${isClosed(p) ? t('reopenBtn') : t('closeBtn')}</button> ${countOf(p) > 0 || A.bookings.some(b => b.pid === p.id) ? `<button class="btn danger sm" disabled title="${esc(t('errProgHasBookings'))}">${t('del')}</button>` : `<button class="btn danger sm" data-delprog="${esc(p.id)}">${t('del')}</button>`}</td></tr>`;
     });
     h += `</table></div>`;
   }
@@ -1413,7 +1448,7 @@ async function saveProgram(id, it) {
   const cur = id ? byId(P.program, id) : null;
   if (cur && cur.employerId !== it.employerId && countOf(cur) > 0) throw { code: 'errPerm' };
   if (it.roomId === OTHER && !it.roomOther) throw { code: 'errOther' };
-  const data = { date: it.date, roomId: it.roomId, roomOther: it.roomId === OTHER ? it.roomOther.slice(0, 100) : '', employerId: it.employerId, start: it.start, end: it.end, cap: parseInt(it.cap, 10) || 0 };
+  const data = { date: it.date, roomId: it.roomId, roomOther: it.roomId === OTHER ? it.roomOther.slice(0, 100) : '', employerId: it.employerId, start: it.start, end: it.end, cap: it.cap === '' && cur ? (+cur.cap || 0) : (parseInt(it.cap, 10) || 0) };
   const pid = cur ? id : newId();
   const bt = writeBatch(db);
   if (cur) bt.set(doc(db, 'program', pid), data, { merge: true });
@@ -1438,6 +1473,14 @@ async function saveEmployer(id, it) {
   batch.set(doc(db, 'employerPriv', eid), priv);
   if (id && cur.uid !== pub.uid) A.bookings.filter(b => b.employerId === id).forEach(b => batch.update(doc(db, 'bookings', b.id), { employerUid: pub.uid }));
   await batch.commit();
+}
+async function setClosed(id, closed) {
+  const p = byId(P.program, id); if (!p || !p.date) return;
+  const data = { date: p.date, roomId: p.roomId, roomOther: p.roomOther || '', employerId: p.employerId, start: p.start, end: p.end, cap: closed ? -1 : 0 };
+  const bt = writeBatch(db);
+  bt.update(doc(db, 'program', id), { cap: data.cap });
+  bt.set(catRef(), { schedule: { [id]: data } }, { merge: true });
+  await bt.commit();
 }
 async function deleteProgram(id, withBookings) {
   const batch = writeBatch(db);
@@ -1487,6 +1530,12 @@ function bindAdmin() {
     const id = b.dataset.delemp;
     if (P.program.some(p => p.employerId === id)) return toast(t('errEmpInUse'), true);
     if (await confirmBox(t('delEmpT'), esc(t('delEmpQ')), t('del'))) act(async () => { const bt = writeBatch(db); bt.update(catRef(), { ['employers.' + id]: deleteField() }); bt.delete(doc(db, 'employerPriv', id)); await bt.commit(); });
+  });
+  $app.querySelectorAll('[data-close]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.close, p = byId(P.program, id), cl = isClosed(p);
+    const who = esc(empLabel(byId(P.employers, p.employerId))) + ' · ' + esc(fmtDate(p.date)) + ' ' + esc(p.start) + '–' + esc(p.end);
+    if (!await confirmBox(cl ? t('reopenBtn') : t('closeBtn'), who + '<br><br>' + esc(cl ? t('reopenQ') : t('closeQ')), cl ? t('reopenBtn') : t('closeBtn'))) return;
+    act(() => setClosed(id, !cl), cl ? 'reopened' : 'closedOk');
   });
   $app.querySelectorAll('[data-delprog]').forEach(b => b.onclick = async () => {
     const id = b.dataset.delprog, p = byId(P.program, id);
