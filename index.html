@@ -296,7 +296,10 @@ const I18N = {
     stNoshow: 'Gelmedi',
     nDone: 'Görüşülen öğrenci: {n}',
     nNoshow: 'Gelmeyen: {n}',
-    statusHint: 'İsterseniz her öğrenci için "Görüşüldü" veya "Gelmedi" seçebilirsiniz (zorunlu değil). Seçimi kaldırmak için aynı düğmeye tekrar basın.'
+    statusHint: 'İsterseniz her öğrenci için "Görüşüldü" veya "Gelmedi" seçebilirsiniz (zorunlu değil). Seçimi kaldırmak için aynı düğmeye tekrar basın.',
+    allEmployers: 'Tüm işverenler',
+    searchStudent: 'Ad soyad ara…',
+    clearFilters: 'Filtreleri temizle'
   },
   en: {
     _locale: 'en-GB', appTitle: 'Employer Interview Days',
@@ -450,7 +453,10 @@ const I18N = {
     stNoshow: 'No-show',
     nDone: 'Interviewed: {n}',
     nNoshow: 'No-shows: {n}',
-    statusHint: 'Optionally mark each student as "Interviewed" or "No-show". Tap the same button again to clear it.'
+    statusHint: 'Optionally mark each student as "Interviewed" or "No-show". Tap the same button again to clear it.',
+    allEmployers: 'All employers',
+    searchStudent: 'Search by name…',
+    clearFilters: 'Clear filters'
   },
   ru: {
     _locale: 'ru-RU', appTitle: 'Дни собеседований с работодателями',
@@ -604,7 +610,10 @@ const I18N = {
     stNoshow: 'Не пришёл',
     nDone: 'Проведено собеседований: {n}',
     nNoshow: 'Не пришли: {n}',
-    statusHint: 'При желании отметьте каждого студента: «Собеседование проведено» или «Не пришёл». Чтобы снять отметку, нажмите ту же кнопку ещё раз.'
+    statusHint: 'При желании отметьте каждого студента: «Собеседование проведено» или «Не пришёл». Чтобы снять отметку, нажмите ту же кнопку ещё раз.',
+    allEmployers: 'Все работодатели',
+    searchStudent: 'Поиск по имени…',
+    clearFilters: 'Сбросить фильтры'
   }
 };
 let lang = (() => { try { const l = localStorage.getItem('igg_lang'); if (I18N[l]) return l; } catch (e) {} const n = (navigator.language || '').slice(0, 2); return I18N[n] ? n : 'tr'; })();
@@ -1320,14 +1329,30 @@ function admEmployers() {
   return h + `</table></div></div>`;
 }
 
+/* Randevular sekmesi filtreleri (yalnızca ekranda; ek veri okuması yapmaz) */
+const BF = { date: '', emp: '', q: '' };
+function filteredBookingRows() {
+  const q = BF.q.trim().toLocaleLowerCase('tr');
+  return bookingRows().filter(({ b, p }) => (!BF.date || p.date === BF.date) && (!BF.emp || b.employerId === BF.emp) &&
+    (!q || String(b.name || '').toLocaleLowerCase('tr').includes(q)));
+}
 function bookingRows() {
   return A.bookings.map(b => { const p = byId(P.program, b.pid); return { b, p, e: byId(P.employers, b.employerId), r: roomOf(p) }; })
     .sort((x, y) => ((x.p.date || '') + (x.p.start || '') + empLabel(x.e)).localeCompare((y.p.date || '') + (y.p.start || '') + empLabel(y.e)) || (+x.b.queue || 0) - (+y.b.queue || 0));
 }
 function admBookings() {
-  const rows = bookingRows();
-  let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('allBookings', { n: rows.length })}</h2>
-    <div class="right row noprint"><button class="btn ghost sm" id="b-csv">${t('csv')}</button><button class="btn ghost sm" onclick="window.print()">${t('print')}</button></div></div>`;
+  const all = bookingRows(), rows = filteredBookingRows();
+  const dates = [...new Set(all.map(x => x.p.date).filter(Boolean))].sort();
+  const emps = P.employers.filter(e => A.bookings.some(b => b.employerId === e.id)).sort((a, b) => cmp(empLabel(a), empLabel(b)));
+  const active = BF.date || BF.emp || BF.q;
+  let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('allBookings', { n: rows.length })}${active ? ` <span class="muted small">/ ${all.length}</span>` : ''}</h2>
+    <div class="right row noprint"><button class="btn ghost sm" id="b-csv">${t('csv')}</button><button class="btn ghost sm" onclick="window.print()">${t('print')}</button></div></div>
+    <div class="grid mt noprint">
+      <div><label>${t('date')}</label><select id="b-date"><option value="">${t('allDays')}</option>${dates.map(d => `<option value="${esc(d)}" ${BF.date === d ? 'selected' : ''}>${esc(fmtDate(d))}</option>`).join('')}</select></div>
+      <div><label>${t('employer')}</label><select id="b-emp"><option value="">${t('allEmployers')}</option>${emps.map(e => `<option value="${esc(e.id)}" ${BF.emp === e.id ? 'selected' : ''}>${esc(empLabel(e))}</option>`).join('')}</select></div>
+      <div><label>${t('thStudent')}</label><input id="b-q" value="${esc(BF.q)}" placeholder="${esc(t('searchStudent'))}"></div>
+    </div>${active ? `<div class="row mt noprint"><button class="btn ghost sm" id="b-clear">${t('clearFilters')}</button></div>` : ''}
+    ${active ? `<div class="printonly small">${[BF.date && fmtDate(BF.date), BF.emp && empLabel(byId(P.employers, BF.emp)), BF.q && '“' + BF.q + '”'].filter(Boolean).map(esc).join(' · ')}</div>` : ''}`;
   if (!rows.length) return h + `<div class="empty">${t('noBookings')}</div></div>`;
   h += `<div style="overflow-x:auto" class="mt"><table><tr><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thRoom')}</th><th>${t('thEmployer')}</th><th>${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th><th>${t('thStatus')}</th></tr>`;
   rows.forEach(({ b, p, e, r }) => {
@@ -1417,6 +1442,11 @@ function bindAdmin() {
   });
   on('st-save', () => act(() => setDoc(catRef(), { title: v('st-title').trim() }, { merge: true }), 'savedSettings'));
   on('b-csv', exportCsv);
+  const bset = (k, v) => { BF[k] = v; drawAdmin(); };
+  const bd = document.getElementById('b-date'); if (bd) bd.onchange = () => bset('date', bd.value);
+  const be = document.getElementById('b-emp'); if (be) be.onchange = () => bset('emp', be.value);
+  const bq = document.getElementById('b-q'); if (bq) bq.oninput = () => { BF.q = bq.value; preserve(drawAdmin); };
+  on('b-clear', () => { BF.date = ''; BF.emp = ''; BF.q = ''; drawAdmin(); });
   $app.querySelectorAll('[data-assign]').forEach(b => b.onclick = () => {
     const [rid, d] = b.dataset.assign.split('|');
     editing = null; drawAdmin();
@@ -1441,7 +1471,7 @@ function bindAdmin() {
 function exportCsv() {
   const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
   const when = b => { try { return b.createdAt && b.createdAt.toDate ? b.createdAt.toDate().toLocaleString(t('_locale')) : ''; } catch (e) { return ''; } };
-  const lines = [t('csvHead').map(q).join(';')].concat(bookingRows().map(({ b, p, e, r }) => [p.date, (p.start || '') + '-' + (p.end || ''), r.name, e.company, e.name, b.queue, b.name, b.dept, b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : '', when(b)].map(q).join(';')));
+  const lines = [t('csvHead').map(q).join(';')].concat(filteredBookingRows().map(({ b, p, e, r }) => [p.date, (p.start || '') + '-' + (p.end || ''), r.name, e.company, e.name, b.queue, b.name, b.dept, b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : '', when(b)].map(q).join(';')));
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'randevular.csv'; a.click();
 }
