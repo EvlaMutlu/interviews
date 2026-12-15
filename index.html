@@ -930,6 +930,7 @@ function draw() {
 
 /* ================= HERKESE AÇIK PROGRAM ================= */
 let progDate = 'all';
+let admDate = 'all';   /* yönetim Program sekmesi gün filtresi */
 function drawPublicProgram() {
   const dates = [...new Set(P.program.map(p => p.date))].sort();
   if (progDate !== 'all' && !dates.includes(progDate)) progDate = 'all';
@@ -1349,8 +1350,11 @@ function admProgram() {
   </div><div class="row mt"><button class="btn" id="p-save">${ed.id ? t('update') : t('addToProgram')}</button>${ed.id ? `<button class="btn ghost" id="x-cancel">${t('back')}</button>` : ''}</div>
   <div class="muted small mt">${t('programHint')}</div></div>`;
 
-  const g = groupByDate(P.program);
+  const aDates = [...new Set(P.program.map(p => p.date))].sort();
+  if (admDate !== 'all' && !aDates.includes(admDate)) admDate = 'all';
+  const g = groupByDate(P.program.filter(p => admDate === 'all' || p.date === admDate));
   h += `<div class="card"><div class="row"><h2 style="margin:0">${t('schedule')}</h2><button class="btn ghost sm right noprint" onclick="window.print()">${t('print')}</button></div>`;
+  if (aDates.length > 1) h += `<div class="chips mt noprint"><button class="chip ${admDate === 'all' ? 'on' : ''}" data-adate="all">${t('allDays')}</button>${aDates.map(d => `<button class="chip ${admDate === d ? 'on' : ''}" data-adate="${esc(d)}">${esc(fmtDate(d))}</button>`).join('')}</div>`;
   const allRooms = P.rooms.slice().sort((a, b) => cmp(a.name, b.name));
   const freeRow = (r, d) => `<tr class="free-room"><td><b>${esc(r.name)}</b>${r.note ? `<div class="muted small">${esc(r.note)}</div>` : ''}</td><td class="free" colspan="3">${t('unassigned')}</td>
     <td class="noprint" style="text-align:right"><button class="btn ghost sm" data-assign="${esc(r.id)}|${esc(d)}">${t('assignHere')}</button></td></tr>`;
@@ -1491,6 +1495,7 @@ async function deleteProgram(id, withBookings) {
 }
 
 function bindAdmin() {
+  $app.querySelectorAll('[data-adate]').forEach(b => b.onclick = () => { admDate = b.dataset.adate; preserve(drawAdmin); });
   const v = id => (document.getElementById(id) || {}).value || '';
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
   const edId = tt => editing && editing.t === tt ? editing.id : '';
