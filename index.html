@@ -1365,7 +1365,7 @@ function admProgram() {
     rowsD.sort((x, y) => cmp(x.name, y.name) || x.start.localeCompare(y.start)).forEach(({ p, r }) => {
       if (r) { h += freeRow(r, d); return; }
       const rm = roomOf(p);
-      h += `<tr><td><b>${esc(rm.name)}</b>${rm.note ? `<div class="muted small">${esc(rm.note)}</div>` : ''}</td><td>${esc(empLabel(byId(P.employers, p.employerId)))}</td><td>${esc(p.start)}–${esc(p.end)}</td>
+      h += `<tr><td><b>${esc(rm.name)}</b>${rm.note ? `<div class="muted small">${esc(rm.note)}</div>` : ''}</td><td>${esc(empLabel(byId(P.employers, p.employerId)))}${(A.priv[p.employerId] || {}).code ? ` <span class="pill noprint" style="font-family:monospace">${esc(A.priv[p.employerId].code)}</span>` : ''}</td><td>${esc(p.start)}–${esc(p.end)}</td>
         <td>${countOf(p)}${capOf(p) ? ' / ' + capOf(p) : ''}${isClosed(p) ? ` <span class="pill st-noshow">${t('closedLbl')}</span>` : ''}</td><td class="noprint" style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="program:${esc(p.id)}">${t('edit')}</button> <button class="btn ghost sm" data-close="${esc(p.id)}">${isClosed(p) ? t('reopenBtn') : t('closeBtn')}</button> ${countOf(p) > 0 || A.bookings.some(b => b.pid === p.id) ? `<button class="btn danger sm" disabled title="${esc(t('errProgHasBookings'))}">${t('del')}</button>` : `<button class="btn danger sm" data-delprog="${esc(p.id)}">${t('del')}</button>`}</td></tr>`;
     });
     h += `</table></div>`;
