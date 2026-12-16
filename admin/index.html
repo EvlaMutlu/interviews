@@ -260,6 +260,9 @@ const I18N = {
     type_intern: 'Staj Görüşmeleri',
     type_shadow: 'Gölge Yöneticilik Görüşmeleri',
     type_alumni: 'Mezunlarla İş Görüşmesi',
+    type_event: 'Etkinlik',
+    eventNoQueue: 'Etkinlik – sıra alınmaz',
+    errEvent: 'Bu bir etkinlik; sıra alınmaz.',
     typesLabel: 'Görüşme türleri (birden fazla seçilebilir)',
     thTypes: 'Görüşme türü',
     allTypes: 'Tüm türler',
@@ -427,6 +430,9 @@ const I18N = {
     type_intern: 'Internship Interviews',
     type_shadow: 'Shadow Management Interviews',
     type_alumni: 'Job Interviews with Graduates',
+    type_event: 'Event',
+    eventNoQueue: 'Event – no queue',
+    errEvent: 'This is an event; no queue numbers are given.',
     typesLabel: 'Interview types (select one or more)',
     thTypes: 'Interview type',
     allTypes: 'All types',
@@ -594,6 +600,9 @@ const I18N = {
     type_intern: 'Собеседования на стажировку',
     type_shadow: 'Собеседования «Теневой руководитель»',
     type_alumni: 'Собеседования о работе для выпускников',
+    type_event: 'Мероприятие',
+    eventNoQueue: 'Мероприятие – без записи',
+    errEvent: 'Это мероприятие, запись не требуется.',
     typesLabel: 'Типы собеседований (можно выбрать несколько)',
     thTypes: 'Тип собеседования',
     allTypes: 'Все типы',
@@ -757,9 +766,11 @@ const HELPERS_URL = 'https://docs.google.com/spreadsheets/d/1oASmr61oypJQCO5ujdE
 const SURVEY_EMP_URL = 'https://forms.gle/GjJbkbQ7ySCsQFSA7';   /* işverenler için */
 const OTHER = 'other';
 /* Görüşme türleri (işverene birden fazla atanabilir) */
-const TYPES = ['intern', 'shadow', 'alumni'];
+const TYPES = ['intern', 'shadow', 'alumni', 'event'];
+/* Etkinlik türündeki kayıtlara sıra alınmaz (başka tür de seçilmişse yanlışlıkla seçilmiştir) */
+const isEvent = e => ((e || {}).types || []).includes('event');
 const typeLabel = k => t('type_' + k);
-const typeBadges = e => (e.types || []).filter(k => TYPES.includes(k)).map(k => `<span class="pill tp">${esc(typeLabel(k))}</span>`).join(' ');
+const typeBadges = e => (isEvent(e) ? ['event'] : (e.types || []).filter(k => TYPES.includes(k))).map(k => `<span class="pill tp">${esc(typeLabel(k))}</span>`).join(' ');
 const roomOf = p => p && p.roomId === OTHER ? { id: OTHER, name: p.roomOther || t('other'), note: '' } : byId(P.rooms, p && p.roomId);
 function startPublic() {
   const done = k => { P.ready |= k; liveRedraw(); };
@@ -966,7 +977,7 @@ function drawPublicProgram() {
     rowsD.sort((x, y) => cmp(x.name, y.name) || x.start.localeCompare(y.start)).forEach(({ p, r }) => {
       if (r) { h += `<tr class="free-room"><td><b>${esc(r.name)}</b></td><td class="free" colspan="3">${t('available')}</td></tr>`; return; }
       const e = byId(P.employers, p.employerId);
-      h += `<tr class="${isClosed(p) ? 'noprint' : ''}"><td><b>${esc(roomOf(p).name)}</b></td><td>${esc(empLabel(e))}${(e.types || []).length ? `<div style="margin-top:3px">${typeBadges(e)}</div>` : ''}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${isClosed(p) ? `<span class="pill st-noshow">${t('closedLbl')}</span>` : countOf(p)}</td></tr>`;
+      h += `<tr class="${isClosed(p) ? 'noprint' : ''}"><td><b>${esc(roomOf(p).name)}</b></td><td>${esc(empLabel(e))}${(e.types || []).length ? `<div style="margin-top:3px">${typeBadges(e)}</div>` : ''}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${isClosed(p) ? `<span class="pill st-noshow">${t('closedLbl')}</span>` : isEvent(e) ? '–' : countOf(p)}</td></tr>`;
     });
     h += `</table></div>`;
   }
@@ -1127,13 +1138,14 @@ function drawStudent() {
       else if (mine) action = `<span class="qno big">${t('youAre', { n: esc(myRank(mine)) })}</span>`;
       else if (!me) action = '';
       else if (isClosed(p)) action = `<span class="pill st-noshow">${t('closedLbl')}</span>`;
+      else if (isEvent(e)) action = `<span class="pill tp">${t('eventNoQueue')}</span>`;
       else if (isFull) action = `<button class="btn" disabled>${t('full')}</button>`;
       else if (chg) action = (myEmp.has(p.employerId) && p.employerId !== chg.employerId) ? '' : `<button class="btn" data-pid="${esc(p.id)}">${t('moveHere')}</button>`;
       else if (!myEmp.has(p.employerId)) action = `<button class="btn" data-pid="${esc(p.id)}">${t('joinQueue')}</button>`;
       html += `<div class="card" style="margin:0"><div class="who"><div><div class="firm">${esc(e.company || e.name)}</div>${(e.types || []).length ? `<div style="margin:4px 0 2px">${typeBadges(e)}</div>` : ''}
         ${e.company && e.name ? `<div class="muted small">${esc(e.name)}</div>` : ''}</div>
         <div><span class="pill">${esc(room.name || '-')}</span> <span class="muted small">${esc(p.start)}–${esc(p.end)}</span></div></div>
-        <div class="row mt" style="align-items:center"><div class="muted small">${isClosed(p) ? t('closedInfo') : P.countsKnown ? (cap ? t('capLeft', { n, c: cap }) : t('inQueue', { n })) : ''}</div><div class="right">${action}</div></div></div>`;
+        <div class="row mt" style="align-items:center"><div class="muted small">${isClosed(p) ? t('closedInfo') : isEvent(e) ? '' : P.countsKnown ? (cap ? t('capLeft', { n, c: cap }) : t('inQueue', { n })) : ''}</div><div class="right">${action}</div></div></div>`;
     });
     html += `</div>`;
   }
@@ -1200,6 +1212,7 @@ async function joinQueueOnce(pid, me) {
     const cs = await tx.get(catRef());
     const nextNo = (+p.nextNo || 0) + 1;
     if (isClosed(p)) throw { code: 'errClosed' };
+    if (isEvent(byId(P.employers, p.employerId))) throw { code: 'errEvent' };
     if (capOf(p) && nextNo - (+p.cancelled || 0) > capOf(p)) throw { code: 'errFull' };
     const data = { pid, employerId: p.employerId, employerUid: ((((cs.data() || {}).employers) || {})[p.employerId] || {}).uid || '', uid: me.uid, queue: nextNo,
       name: me.name, no: me.no, dept: me.dept || '', createdAt: serverTimestamp() };
@@ -1495,6 +1508,7 @@ async function deleteProgram(id, withBookings) {
 }
 
 function bindAdmin() {
+  $app.querySelectorAll('.m-type').forEach(cb => cb.onchange = () => { if (!cb.checked) return; $app.querySelectorAll('.m-type').forEach(o => { if (o !== cb && (cb.value === 'event' || o.value === 'event')) o.checked = false; }); });
   $app.querySelectorAll('[data-adate]').forEach(b => b.onclick = () => { admDate = b.dataset.adate; preserve(drawAdmin); });
   const v = id => (document.getElementById(id) || {}).value || '';
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
