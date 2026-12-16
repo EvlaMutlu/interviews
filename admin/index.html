@@ -261,6 +261,12 @@ const I18N = {
     type_shadow: 'Gölge Yöneticilik Görüşmeleri',
     type_alumni: 'Mezunlarla İş Görüşmesi',
     type_event: 'Etkinlik',
+    addRoomTitle: '+ Yeni oda ekle',
+    roomNote: 'Not (isteğe bağlı)',
+    addRoomBtn: 'Odayı ekle',
+    roomAdded: 'Oda eklendi',
+    errRoomName: 'Oda adını yazın.',
+    errRoomDup: 'Bu adla bir oda zaten var.',
     eventNoQueue: 'Etkinlik – sıra alınmaz',
     errEvent: 'Bu bir etkinlik; sıra alınmaz.',
     typesLabel: 'Görüşme türleri (birden fazla seçilebilir)',
@@ -431,6 +437,12 @@ const I18N = {
     type_shadow: 'Shadow Management Interviews',
     type_alumni: 'Job Interviews with Graduates',
     type_event: 'Event',
+    addRoomTitle: '+ Add a new room',
+    roomNote: 'Note (optional)',
+    addRoomBtn: 'Add room',
+    roomAdded: 'Room added',
+    errRoomName: 'Enter the room name.',
+    errRoomDup: 'A room with this name already exists.',
     eventNoQueue: 'Event – no queue',
     errEvent: 'This is an event; no queue numbers are given.',
     typesLabel: 'Interview types (select one or more)',
@@ -601,6 +613,12 @@ const I18N = {
     type_shadow: 'Собеседования «Теневой руководитель»',
     type_alumni: 'Собеседования о работе для выпускников',
     type_event: 'Мероприятие',
+    addRoomTitle: '+ Добавить помещение',
+    roomNote: 'Примечание (необязательно)',
+    addRoomBtn: 'Добавить',
+    roomAdded: 'Помещение добавлено',
+    errRoomName: 'Введите название помещения.',
+    errRoomDup: 'Помещение с таким названием уже есть.',
     eventNoQueue: 'Мероприятие – без записи',
     errEvent: 'Это мероприятие, запись не требуется.',
     typesLabel: 'Типы собеседований (можно выбрать несколько)',
@@ -1361,7 +1379,10 @@ function admProgram() {
     <div><label>${t('start')}</label><input type="time" id="p-start" value="${esc(ed.start || '10:00')}"></div>
     <div><label>${t('end')}</label><input type="time" id="p-end" value="${esc(ed.end || '12:00')}"></div>
   </div><div class="row mt"><button class="btn" id="p-save">${ed.id ? t('update') : t('addToProgram')}</button>${ed.id ? `<button class="btn ghost" id="x-cancel">${t('back')}</button>` : ''}</div>
-  <div class="muted small mt">${t('programHint')}</div></div>`;
+  <div class="muted small mt">${t('programHint')}</div>
+  <details class="mt"><summary style="cursor:pointer;font-weight:600">${t('addRoomTitle')}</summary>
+    <div class="grid mt"><div><label>${t('roomName')}</label><input id="nr-name" maxlength="40" placeholder="B2-60"></div><div><label>${t('roomNote')}</label><input id="nr-note" maxlength="100"></div></div>
+    <div class="row mt"><button class="btn ghost" id="nr-save">${t('addRoomBtn')}</button></div></details></div>`;
 
   const aDates = [...new Set(P.program.map(p => p.date))].sort();
   if (admDate !== 'all' && !aDates.includes(admDate)) admDate = 'all';
@@ -1499,6 +1520,12 @@ async function setClosed(id, closed) {
   bt.set(catRef(), { schedule: { [id]: data } }, { merge: true });
   await bt.commit();
 }
+async function addRoom(name, note) {
+  name = name.trim().slice(0, 40); note = note.trim().slice(0, 100);
+  if (!name) throw { code: 'errRoomName' };
+  if (P.rooms.some(r => r.name.trim().toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) throw { code: 'errRoomDup' };
+  await updateDoc(catRef(), { ['rooms.r' + Date.now().toString(36)]: { name, note } });
+}
 async function deleteProgram(id, withBookings) {
   const batch = writeBatch(db);
   if (withBookings) A.bookings.filter(b => b.pid === id).forEach(b => batch.delete(doc(db, 'bookings', b.id)));
@@ -1516,6 +1543,7 @@ function bindAdmin() {
   on('x-cancel', () => { editing = null; drawAdmin(); });
   const pr = document.getElementById('p-room');
   if (pr) pr.onchange = () => { document.getElementById('p-other-wrap').style.display = pr.value === OTHER ? '' : 'none'; if (pr.value === OTHER) document.getElementById('p-other').focus(); };
+  on('nr-save', () => act(() => addRoom(v('nr-name'), v('nr-note')), 'roomAdded'));
   on('p-save', () => act(() => saveProgram(edId('program'), { date: v('p-date'), roomId: v('p-room'), roomOther: v('p-other').trim(), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), cap: v('p-cap') }), 'savedProgram'));
   on('m-save', () => act(() => saveEmployer(edId('employers'), { company: v('m-company').trim(), name: v('m-name').trim(), code: v('m-code'), types: [...$app.querySelectorAll('.m-type:checked')].map(x => x.value) }), 'savedEmp'));
   on('m-newcode', async () => {
