@@ -22,6 +22,8 @@ Diller: TR / EN / RU
 - `index.html` — herkese açık sayfa
 - `admin/index.html` — yönetim sayfası (aynı kod, yalnızca yönetim ekranını gösterir)
 - `firestore.rules` — veritabanı güvenlik kuralları
+- `storage.rules` — CV dosyaları (Firebase Storage) güvenlik kuralları
+- `logo.png` — kapı isimliklerindeki logo
 
 ## Firebase kurulumu (bir kez)
 
@@ -32,7 +34,9 @@ Diller: TR / EN / RU
    - `eevlamutlu@gmail.com`
    - ortak hesap `yonetici@interviews.local` (sitede kullanıcı adı olarak sadece `yonetici` yazılır)
 
-Yönetici e-postasını değiştirmek için hem `firestore.rules` içindeki `isAdmin()` listesini hem `index.html` içindeki `ADMIN_EMAILS` listesini güncelleyin.
+5. **Storage** → Get started → production mode. **Storage → Rules** → `storage.rules` dosyasının tamamını yapıştır → **Publish**. Konsol Firestore'a erişim izni isterse onaylayın (CV izinleri Firestore'daki `cvGrants` belgelerine bakılarak verilir).
+
+Yönetici e-postasını değiştirmek için `firestore.rules` ve `storage.rules` içindeki `isAdmin()` listelerini ve `index.html` içindeki `ADMIN_EMAILS` listesini güncelleyin.
 
 ## Notlar
 
@@ -40,3 +44,6 @@ Yönetici e-postasını değiştirmek için hem `firestore.rules` içindeki `isA
 - Öğrenci kayıtlarını (ad soyad, bölüm) yalnızca yönetici, ilgili işveren ve öğrencinin kendisi görebilir.
 - Her ad soyadla tek hesap açılabilir (büyük/küçük harf ve Türkçe karakter farkı gözetilmez). Şifresini unutan öğrencinin hesabını silmek için: Authentication → Users'tan hesabı (`adsoyad@ogrenci.interviews.local`), Firestore'da `students` ve `studentNos` içindeki kaydı silin; öğrenci yeniden kayıt olur.
 - Ücretsiz Firebase planı (Spark) bu kullanım için yeterlidir.
+- İşveren kaydında yetkili kişinin adı ile Türkçe ve İngilizce unvanı ayrı girilir. Yönetim → Program sekmesinde bir gün seçilince **Kapı isimlikleri** düğmesi o günün isimliklerini A4 yatay olarak yazdırır (PDF olarak da kaydedilebilir).
+- Öğrenciler CV'lerini PDF olarak (en fazla 2 MB, KVKK onayıyla) yükleyebilir. CV'yi yalnızca öğrencinin kendisi, yönetici ve öğrencinin sıra aldığı işverenler görür; sıra iptal edilince izin kalkar.
+- İşveren bir öğrenciyi Görüşüldü/Gelmedi olarak işaretleyince, sıradaki öğrenciler ekranlarında önlerinde kaç kişi kaldığını görür.

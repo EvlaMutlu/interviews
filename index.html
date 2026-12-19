@@ -139,8 +139,9 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, deleteUser, connectAuthEmulator }
   from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, getDoc, getDocs, getCountFromServer, increment, query, where,
-  runTransaction, writeBatch, setDoc, updateDoc, deleteField, deleteDoc, serverTimestamp, connectFirestoreEmulator }
+  runTransaction, writeBatch, setDoc, updateDoc, deleteField, deleteDoc, serverTimestamp, connectFirestoreEmulator, arrayUnion, arrayRemove }
   from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { getStorage, ref as sRef, uploadBytes, getDownloadURL, getMetadata, deleteObject } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js';
 
 /* ================= DİLLER / LANGUAGES / ЯЗЫКИ ================= */
 const I18N = {
@@ -261,6 +262,32 @@ const I18N = {
     type_shadow: 'Gölge Yöneticilik Görüşmeleri',
     type_alumni: 'Mezunlarla İş Görüşmesi',
     type_event: 'Etkinlik',
+    cvTitle: 'CV',
+    cvIntro: 'CV’nizi PDF olarak yükleyebilirsiniz. CV’niz yalnızca sıra aldığınız işverenlerin ekranında görünür.',
+    cvUploaded: 'CV’niz yüklü',
+    cvView: 'Görüntüle',
+    cvReplaceHint: 'CV’niz yalnızca sıra aldığınız işverenlerin ekranında görünür. Yenisini yüklerseniz eskisinin yerine geçer.',
+    cvConsent: 'CV’mdeki kişisel verilerin, bu etkinlik kapsamında sıra aldığım işverenlerle paylaşılmasını kabul ediyorum (KVKK). CV’mi istediğim zaman silebilirim.',
+    cvUpload: 'CV’yi yükle',
+    cvReplace: 'Yenisini yükle',
+    cvLimits: 'Yalnızca PDF, en fazla 2 MB.',
+    cvSaved: 'CV’niz yüklendi',
+    cvDeleted: 'CV’niz silindi',
+    cvDelQ: 'CV’niz silinsin mi? İşverenler artık göremez.',
+    noCv: 'Bu öğrenci CV yüklememiş.',
+    errCvFile: 'Önce bir PDF dosyası seçin.',
+    errCvConsent: 'Yüklemek için onay kutusunu işaretleyin.',
+    errCvType: 'Yalnızca PDF dosyası yüklenebilir.',
+    errCvSize: 'Dosya 2 MB’tan büyük. Daha küçük bir PDF seçin.',
+    yourTurn: 'Sıra sizde!',
+    aheadN: 'Önünüzde {n} kişi var',
+    titleTr: 'Unvan (Türkçe)',
+    titleEn: 'Unvan (İngilizce)',
+    contactPh: 'Ad Soyad',
+    doorSigns: 'Kapı isimlikleri',
+    doorSignsHint: 'Kapı isimliklerini yazdırmak için yukarıdan bir gün seçin.',
+    noSigns: 'Bu gün için programda işveren yok.',
+    popupBlocked: 'Tarayıcı yeni pencereyi engelledi. Bu site için açılır pencerelere izin verin.',
     addRoomTitle: '+ Yeni oda ekle',
     roomNote: 'Not (isteğe bağlı)',
     addRoomBtn: 'Odayı ekle',
@@ -437,6 +464,32 @@ const I18N = {
     type_shadow: 'Shadow Management Interviews',
     type_alumni: 'Job Interviews with Graduates',
     type_event: 'Event',
+    cvTitle: 'CV',
+    cvIntro: 'You can upload your CV as a PDF. Only the employers you have queued for can see it.',
+    cvUploaded: 'Your CV is uploaded',
+    cvView: 'View',
+    cvReplaceHint: 'Only the employers you have queued for can see your CV. A new upload replaces the old one.',
+    cvConsent: 'I agree that the personal data in my CV may be shared with the employers I queue for at this event (KVKK). I can delete my CV at any time.',
+    cvUpload: 'Upload CV',
+    cvReplace: 'Upload a new one',
+    cvLimits: 'PDF only, up to 2 MB.',
+    cvSaved: 'Your CV has been uploaded',
+    cvDeleted: 'Your CV has been deleted',
+    cvDelQ: 'Delete your CV? Employers will no longer see it.',
+    noCv: 'This student has not uploaded a CV.',
+    errCvFile: 'Choose a PDF file first.',
+    errCvConsent: 'Tick the consent box to upload.',
+    errCvType: 'Only PDF files can be uploaded.',
+    errCvSize: 'The file is larger than 2 MB. Choose a smaller PDF.',
+    yourTurn: 'It’s your turn!',
+    aheadN: '{n} people ahead of you',
+    titleTr: 'Title (Turkish)',
+    titleEn: 'Title (English)',
+    contactPh: 'Full name',
+    doorSigns: 'Door signs',
+    doorSignsHint: 'Select a day above to print its door signs.',
+    noSigns: 'No employers in the programme for this day.',
+    popupBlocked: 'The browser blocked the new window. Allow pop-ups for this site.',
     addRoomTitle: '+ Add a new room',
     roomNote: 'Note (optional)',
     addRoomBtn: 'Add room',
@@ -613,6 +666,32 @@ const I18N = {
     type_shadow: 'Собеседования «Теневой руководитель»',
     type_alumni: 'Собеседования о работе для выпускников',
     type_event: 'Мероприятие',
+    cvTitle: 'Резюме',
+    cvIntro: 'Вы можете загрузить резюме в формате PDF. Его увидят только работодатели, к которым вы записались.',
+    cvUploaded: 'Резюме загружено',
+    cvView: 'Открыть',
+    cvReplaceHint: 'Резюме видят только работодатели, к которым вы записались. Новая загрузка заменяет старую.',
+    cvConsent: 'Я согласен(на) на передачу персональных данных из моего резюме работодателям, к которым я записываюсь на этом мероприятии (KVKK). Я могу удалить резюме в любое время.',
+    cvUpload: 'Загрузить резюме',
+    cvReplace: 'Загрузить новое',
+    cvLimits: 'Только PDF, до 2 МБ.',
+    cvSaved: 'Резюме загружено',
+    cvDeleted: 'Резюме удалено',
+    cvDelQ: 'Удалить резюме? Работодатели больше не смогут его увидеть.',
+    noCv: 'Этот студент не загрузил резюме.',
+    errCvFile: 'Сначала выберите PDF-файл.',
+    errCvConsent: 'Отметьте согласие, чтобы загрузить файл.',
+    errCvType: 'Можно загрузить только PDF-файл.',
+    errCvSize: 'Файл больше 2 МБ. Выберите файл поменьше.',
+    yourTurn: 'Ваша очередь!',
+    aheadN: 'Перед вами: {n}',
+    titleTr: 'Должность (на турецком)',
+    titleEn: 'Должность (на английском)',
+    contactPh: 'Имя и фамилия',
+    doorSigns: 'Таблички на двери',
+    doorSignsHint: 'Выберите день выше, чтобы распечатать таблички.',
+    noSigns: 'На этот день в программе нет работодателей.',
+    popupBlocked: 'Браузер заблокировал новое окно. Разрешите всплывающие окна для этого сайта.',
     addRoomTitle: '+ Добавить помещение',
     roomNote: 'Примечание (необязательно)',
     addRoomBtn: 'Добавить',
@@ -695,7 +774,8 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const fmtDate = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString(t('_locale'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
 const cmp = (a, b) => String(a || '').localeCompare(String(b || ''), t('_locale'));
 const byId = (list, id) => list.find(x => x.id === id) || {};
-const empLabel = e => e.company ? (e.company + (e.name ? ' — ' + e.name : '')) : (e.name || '');
+const empTitle = e => (e && (e.titleTr || e.titleEn)) || '';
+const empLabel = e => { const who = (e.name || '') + (empTitle(e) ? ' / ' + empTitle(e) : ''); return e.company ? (e.company + (who ? ' — ' + who : '')) : who; };
 const toMin = x => { const p = String(x || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
 const capOf = p => (+p.cap > 0 ? +p.cap : 0);
 /* Kapatılmış görüşme (işveren gelmiyor): kontenjan -1 olarak saklanır, kurallar yeni sıra almayı zaten engeller */
@@ -752,12 +832,13 @@ function preserve(fn) {
 
 /* ================= FIREBASE ================= */
 const configured = firebaseConfig && firebaseConfig.projectId;
-let app, auth, db;
+let app, auth, db, storage;
 if (configured) {
   app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
   catch (e) { db = initializeFirestore(app, {}); }
+  try { storage = getStorage(app); } catch (e) { storage = null; }
   if (window.__EMU__) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8080); }
 }
 
@@ -1034,7 +1115,20 @@ function watchMyPrograms() {
   need.forEach(pid => { if (!myProgUnsubs[pid]) myProgUnsubs[pid] = onSnapshot(doc(db, 'program', pid), s => { myProg[pid] = s.data() || {}; liveRedraw(); }, () => {}); });
 }
 const myRank = b => rankFrom(b.queue, (myProg[b.pid] || {}).gone);
-function stopStudent() { if (ST.unsub) { try { ST.unsub(); } catch (e) {} } ST.unsub = null; ST.profile = null; ST.bookings = []; changing = null; ST.bookings = []; watchMyPrograms(); }
+/* Önümdeki kişi sayısı: sıram − 1 − önümde görüşmesi işaretlenmiş (iptal etmemiş) kişiler */
+function aheadOf(b) {
+  const pr = myProg[b.pid]; if (!pr) return null;
+  const gone = new Set((pr.gone || []).map(Number));
+  const handled = new Set((pr.doneQ || []).map(Number).filter(q => q < +b.queue && !gone.has(q)));
+  return Math.max(0, myRank(b) - 1 - handled.size);
+}
+function aheadText(b) {
+  if (b.status === 'done') return t('stDone');
+  if (b.status === 'noshow') return t('stNoshow');
+  const n = aheadOf(b); if (n === null) return '';
+  return n === 0 ? t('yourTurn') : t('aheadN', { n });
+}
+function stopStudent() { if (ST.unsub) { try { ST.unsub(); } catch (e) {} } ST.unsub = null; ST.profile = null; ST.cv = undefined; ST.bookings = []; changing = null; ST.bookings = []; watchMyPrograms(); }
 
 function studentAuthCard() {
   const tab = authTab;
@@ -1123,12 +1217,22 @@ function drawStudent() {
     html += `<div class="card noprint shadow-info"><h3>${t('shadowTitle')}</h3><p>${t('shadowText')}</p>
       <div class="row mt"><a class="btn sm" href="${SHADOW_VIDEO_URL}" target="_blank" rel="noopener">${t('shadowVideo')}</a><a class="btn ghost sm" href="${SHADOW_RULES_URL}" target="_blank" rel="noopener">${t('shadowRules')}</a></div></div>`;
     html += `<div class="card noprint survey"><span>${t('surveyText')}</span> <a class="btn sm" href="${SURVEY_URL}" target="_blank" rel="noopener">${t('surveyBtn')}</a></div>`;
+    if (storage) {
+      checkMyCv();
+      const has = ST.cv && typeof ST.cv === 'object';
+      html += `<div class="card noprint"><h2>${t('cvTitle')}</h2>
+        ${ST.cv === null ? `<div class="muted">${t('loading')}</div>` : has ? `<div class="row" style="align-items:center"><span class="pill st-done">✓ ${t('cvUploaded')}</span><button class="btn ghost sm" id="cv-view">${t('cvView')}</button><button class="btn danger sm" id="cv-del">${t('del')}</button></div>
+          <div class="muted small mt">${t('cvReplaceHint')}</div>` : `<div class="muted">${t('cvIntro')}</div>`}
+        ${ST.cv === null ? '' : `<div class="mt"><input type="file" id="cv-file" accept="application/pdf,.pdf"></div>
+        <label class="chk mt" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="cv-ok" style="margin-top:3px"> <span class="small">${t('cvConsent')}</span></label>
+        <div class="row mt"><button class="btn sm" id="cv-up">${has ? t('cvReplace') : t('cvUpload')}</button><span class="muted small">${t('cvLimits')}</span></div>`}</div>`;
+    }
     html += `<div class="card"><h2>${t('myAppts')}</h2>`;
     if (!myBookings.length) html += `<div class="muted">${t('noAppts')}</div>`;
     else {
       html += `<div style="overflow-x:auto"><table><tr><th>${t('queueNo')}</th><th>${t('thDate')}</th><th>${t('hours')}</th><th>${t('thEmployer')}</th><th>${t('thRoom')}</th><th></th></tr>`;
       myBookings.map(b => ({ b, p: byId(P.program, b.pid) })).sort((x, y) => ((x.p.date || '') + (x.p.start || '')).localeCompare((y.p.date || '') + (y.p.start || ''))).forEach(({ b, p }) => {
-        html += `<tr><td><span class="qno">${esc(myRank(b))}</span></td><td>${esc(fmtDate(p.date))}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(empLabel(byId(P.employers, b.employerId)))}</td><td>${esc(roomOf(p).name)}${isClosed(p) ? `<div class="small" style="color:#b42318;font-weight:600">${t('closedMine')}</div>` : ''}</td>
+        html += `<tr><td><span class="qno">${esc(myRank(b))}</span>${aheadText(b) ? `<div class="small muted" style="white-space:nowrap;margin-top:4px">${esc(aheadText(b))}</div>` : ''}</td><td>${esc(fmtDate(p.date))}</td><td>${esc(p.start)}–${esc(p.end)}</td><td>${esc(empLabel(byId(P.employers, b.employerId)))}</td><td>${esc(roomOf(p).name)}${isClosed(p) ? `<div class="small" style="color:#b42318;font-weight:600">${t('closedMine')}</div>` : ''}</td>
         <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-change="${esc(b.id)}">${t('change')}</button> <button class="btn danger sm" data-cancel="${esc(b.id)}">${t('cancel')}</button></td></tr>`;
       });
       html += `</table></div>`;
@@ -1153,7 +1257,7 @@ function drawStudent() {
       const isFull = cap && n >= cap;
       let action = '';
       if (mine && isClosed(p)) action = `<span class="pill st-noshow">${t('closedLbl')}</span>`;
-      else if (mine) action = `<span class="qno big">${t('youAre', { n: esc(myRank(mine)) })}</span>`;
+      else if (mine) action = `<span class="qno big">${t('youAre', { n: esc(myRank(mine)) })}</span>${aheadText(mine) ? `<div class="small muted" style="margin-top:4px">${esc(aheadText(mine))}</div>` : ''}`;
       else if (!me) action = '';
       else if (isClosed(p)) action = `<span class="pill st-noshow">${t('closedLbl')}</span>`;
       else if (isEvent(e)) action = `<span class="pill tp">${t('eventNoQueue')}</span>`;
@@ -1172,6 +1276,15 @@ function drawStudent() {
 
   if (!me) bindStudentAuth();
   const so = document.getElementById('s-out'); if (so) so.onclick = logout;
+  const cu = document.getElementById('cv-up'); if (cu) cu.onclick = async () => {
+    const f = (document.getElementById('cv-file').files || [])[0], ok = document.getElementById('cv-ok').checked;
+    busy(1); try { await uploadMyCv(f, ok); toast(t('cvSaved')); drawStudent(); } catch (e) { toast(errText(e), true); } busy(0);
+  };
+  const cvw = document.getElementById('cv-view'); if (cvw) cvw.onclick = () => openCv(user.uid);
+  const cvd = document.getElementById('cv-del'); if (cvd) cvd.onclick = async () => {
+    if (!await confirmBox(t('cvTitle'), esc(t('cvDelQ')), t('del'))) return;
+    busy(1); try { await deleteMyCv(); toast(t('cvDeleted')); drawStudent(); } catch (e) { toast(errText(e), true); } busy(0);
+  };
   const cx = document.getElementById('s-chg-x'); if (cx) cx.onclick = () => { changing = null; drawStudent(); };
   document.getElementById('s-search').oninput = ev => { stuSearch = ev.target.value; preserve(drawStudent); };
   $app.querySelectorAll('[data-date]').forEach(b => b.onclick = () => { stuDate = b.dataset.date; drawStudent(); });
@@ -1218,7 +1331,35 @@ async function withRetry(fn) {
   }
   throw last;
 }
-async function joinQueue(pid, me) { return withRetry(() => joinQueueOnce(pid, me)); }
+async function joinQueue(pid, me) { const r = await withRetry(() => joinQueueOnce(pid, me)); grantCv(r); return r; }
+/* ===== CV (Firebase Storage): öğrenci yükler, yalnızca sıra aldığı işverenler görür ===== */
+const CV_MAX = 2 * 1024 * 1024;
+const cvRef = uid => sRef(storage, 'cvs/' + uid + '/cv.pdf');
+/* izin belgesi: kurallar, işverenin CV'yi okuyabilmesi için buna bakar (başarısız olursa sıra yine geçerli) */
+function grantCv(b) { if (!b || !b.employerUid || !b.uid) return; setDoc(doc(db, 'cvGrants', b.employerUid + '_' + b.uid), { b: b.id }).catch(() => {}); }
+function revokeCv(b) { if (!b || !b.employerUid || !b.uid) return; deleteDoc(doc(db, 'cvGrants', b.employerUid + '_' + b.uid)).catch(() => {}); }
+function checkMyCv() {
+  if (!storage || !user || ST.cv !== undefined) return;
+  ST.cv = null;
+  getMetadata(cvRef(user.uid)).then(m => { ST.cv = { size: m.size }; liveRedraw(); })
+    .catch(e => { ST.cv = /not-found/.test(String(e && e.code || '')) ? false : 'err'; liveRedraw(); });
+}
+async function uploadMyCv(file, consent) {
+  if (!storage) throw { code: 'errGeneric' };
+  if (!file) throw { code: 'errCvFile' };
+  if (!consent) throw { code: 'errCvConsent' };
+  if (!(file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))) throw { code: 'errCvType' };
+  if (file.size > CV_MAX) throw { code: 'errCvSize' };
+  await uploadBytes(cvRef(user.uid), file, { contentType: 'application/pdf' });
+  ST.cv = { size: file.size };
+  ST.bookings.forEach(grantCv);
+}
+async function deleteMyCv() { await deleteObject(cvRef(user.uid)); ST.cv = false; }
+async function openCv(uid) {
+  const w = window.open('', '_blank');   /* tıklama anında açılır, yoksa tarayıcı engeller */
+  try { const url = await getDownloadURL(cvRef(uid)); if (w) w.location = url; else location.href = url; }
+  catch (e) { if (w) w.close(); toast(/not-found/.test(String(e && e.code || '')) ? t('noCv') : errText(e), true); }
+}
 async function joinQueueOnce(pid, me) {
   return runTransaction(db, async tx => {
     const pref = doc(db, 'program', pid);
@@ -1239,7 +1380,7 @@ async function joinQueueOnce(pid, me) {
     return { id: bid, ...data, rank: rankFrom(nextNo, p.gone) };
   });
 }
-async function cancelBooking(bid) { return withRetry(() => cancelBookingOnce(bid)); }
+async function cancelBooking(bid) { const b = ST.bookings.find(x => x.id === bid); await withRetry(() => cancelBookingOnce(bid)); revokeCv(b); }
 async function cancelBookingOnce(bid) {
   return runTransaction(db, async tx => {
     const bref = doc(db, 'bookings', bid);
@@ -1328,21 +1469,25 @@ function drawEmployer() {
     const cap = capOf(p);
     html += `<div class="card print-block"><h3>${esc(fmtDate(p.date))}</h3>
       <div class="muted" style="margin-bottom:10px"><span class="pill">${esc(room.name || '-')}</span> ${esc(room.note || '')} · ${esc(p.start)}–${esc(p.end)}${cap ? ' · ' + t('capLeft', { n: rows.length, c: cap }) : ''}${isClosed(p) ? ` · <span class="pill st-noshow">${t('closedLbl')}</span>` : ''}</div>
-      ${rows.length ? `<div style="overflow-x:auto"><table><tr><th style="width:90px">${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th><th>${t('thStatus')}</th></tr>
+      ${rows.length ? `<div style="overflow-x:auto"><table><tr><th style="width:90px">${t('queueNo')}</th><th>${t('thStudent')}</th><th>${t('thDept')}</th><th class="noprint">CV</th><th>${t('thStatus')}</th></tr>
       ${rows.map((b, i) => `<tr class="${b.status === 'done' ? 'row-done' : b.status === 'noshow' ? 'row-noshow' : ''}"><td><span class="qno">${i + 1}</span></td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td>
+        <td class="noprint">${storage ? `<button class="btn ghost sm" data-cv="${esc(b.uid)}">CV</button>` : ''}</td>
         <td style="white-space:nowrap"><span class="noprint"><button class="stbtn ${b.status === 'done' ? 'on done' : ''}" data-st="${esc(b.id)}|done">${t('stDone')}</button> <button class="stbtn ${b.status === 'noshow' ? 'on noshow' : ''}" data-st="${esc(b.id)}|noshow">${t('stNoshow')}</button></span>
         <span class="printonly">${b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : ''}</span></td></tr>`).join('')}
       </table></div>` : `<div class="muted">${t('noBookings')}</div>`}</div>`;
   });
   $app.innerHTML = html;
   document.getElementById('e-out').onclick = logout;
+  $app.querySelectorAll('[data-cv]').forEach(btn => btn.onclick = () => openCv(btn.dataset.cv));
   $app.querySelectorAll('[data-st]').forEach(btn => btn.onclick = async () => {
     const [id, st] = btn.dataset.st.split('|');
     const b = E.bookings.find(x => x.id === id); if (!b) return;
     const next = b.status === st ? '' : st;   /* aynı düğmeye tekrar basmak işareti kaldırır */
     const prev = b.status || ''; b.status = next; preserve(drawEmployer);
     try { await updateDoc(doc(db, 'bookings', id), { status: next }); }
-    catch (e) { b.status = prev; preserve(drawEmployer); toast(errText(e), true); }
+    catch (e) { b.status = prev; preserve(drawEmployer); return toast(errText(e), true); }
+    /* öğrencilerin "önünüzde kaç kişi var" bilgisi için görüşmenin sayacı (başarısız olursa işaret yine geçerli) */
+    if (!prev !== !next) { try { await updateDoc(doc(db, 'program', b.pid), { doneQ: next ? arrayUnion(+b.queue) : arrayRemove(+b.queue) }); } catch (e) {} }
   });
 }
 
@@ -1387,7 +1532,9 @@ function admProgram() {
   const aDates = [...new Set(P.program.map(p => p.date))].sort();
   if (admDate !== 'all' && !aDates.includes(admDate)) admDate = 'all';
   const g = groupByDate(P.program.filter(p => admDate === 'all' || p.date === admDate));
-  h += `<div class="card"><div class="row"><h2 style="margin:0">${t('schedule')}</h2><button class="btn ghost sm right noprint" onclick="window.print()">${t('print')}</button></div>`;
+  const signDate = admDate !== 'all' ? admDate : (aDates.length === 1 ? aDates[0] : '');
+  h += `<div class="card"><div class="row"><h2 style="margin:0">${t('schedule')}</h2><div class="right row noprint">${signDate ? `<button class="btn ghost sm" id="p-signs" data-date="${esc(signDate)}">${t('doorSigns')}</button>` : ''}<button class="btn ghost sm" onclick="window.print()">${t('print')}</button></div></div>`;
+  if (!signDate && aDates.length) h += `<div class="muted small mt noprint">${t('doorSignsHint')}</div>`;
   if (aDates.length > 1) h += `<div class="chips mt noprint"><button class="chip ${admDate === 'all' ? 'on' : ''}" data-adate="all">${t('allDays')}</button>${aDates.map(d => `<button class="chip ${admDate === d ? 'on' : ''}" data-adate="${esc(d)}">${esc(fmtDate(d))}</button>`).join('')}</div>`;
   const allRooms = P.rooms.slice().sort((a, b) => cmp(a.name, b.name));
   const freeRow = (r, d) => `<tr class="free-room"><td><b>${esc(r.name)}</b>${r.note ? `<div class="muted small">${esc(r.note)}</div>` : ''}</td><td class="free" colspan="3">${t('unassigned')}</td>
@@ -1416,7 +1563,9 @@ function admEmployers() {
   const edPriv = ed.id ? (A.priv[ed.id] || {}) : {};
   let h = `<div class="card"><h2>${ed.id ? t('editEmp') : t('addEmp')}</h2><div class="grid">
     <div><label>${t('companyName')}</label><input id="m-company" value="${esc(ed.company || '')}"></div>
-    <div><label>${t('contact')}</label><input id="m-name" value="${esc(ed.name || '')}"></div>
+    <div><label>${t('contact')}</label><input id="m-name" value="${esc(ed.name || '')}" placeholder="${esc(t('contactPh'))}"></div>
+    <div><label>${t('titleTr')}</label><input id="m-ttr" value="${esc(ed.titleTr || '')}" placeholder="İnsan Kaynakları Müdürü"></div>
+    <div><label>${t('titleEn')}</label><input id="m-ten" value="${esc(ed.titleEn || '')}" placeholder="Human Resources Manager"></div>
     ${ed.id && ed.uid ? `<div><label>${t('thCode')}</label><input value="${esc(edPriv.code || '')}" disabled></div>` : `<div><label>${t('code6')}</label><input id="m-code" value="" autocapitalize="characters"></div>`}</div>
     <div class="mt"><label>${t('typesLabel')}</label><div class="chips" style="margin:6px 0 0">${TYPES.map(k => `<label class="chk"><input type="checkbox" class="m-type" value="${k}" ${(ed.types || []).includes(k) ? 'checked' : ''}> ${esc(typeLabel(k))}</label>`).join('')}</div></div>
     <div class="row mt"><button class="btn" id="m-save">${ed.id ? t('update') : t('add')}</button>${ed.id ? `<button class="btn ghost" id="x-cancel">${t('back')}</button>` : ''}
@@ -1427,7 +1576,7 @@ function admEmployers() {
   h += `<div style="overflow-x:auto"><table><tr><th>${t('thCompany')}</th><th>${t('thTypes')}</th><th>${t('thContact')}</th><th>${t('thCode')}</th><th>${t('thProgram')}</th><th>${t('thBookings')}</th><th></th></tr>`;
   P.employers.slice().sort((a, b) => cmp(empLabel(a), empLabel(b))).forEach(e => {
     const pv = A.priv[e.id] || {};
-    h += `<tr><td><b>${esc(e.company)}</b></td><td>${typeBadges(e)}</td><td>${esc(e.name)}</td><td>${pv.code ? `<span class="code">${esc(pv.code)}</span>` : ''}</td><td>${t('daysRooms', { n: P.program.filter(p => p.employerId === e.id).length })}</td>
+    h += `<tr><td><b>${esc(e.company)}</b></td><td>${typeBadges(e)}</td><td>${esc(e.name)}${empTitle(e) ? `<div class="muted small">${esc([e.titleTr, e.titleEn].filter(Boolean).join(' / '))}</div>` : ''}</td><td>${pv.code ? `<span class="code">${esc(pv.code)}</span>` : ''}</td><td>${t('daysRooms', { n: P.program.filter(p => p.employerId === e.id).length })}</td>
       <td>${A.bookings.filter(b => b.employerId === e.id).length}</td>
       <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-edit="employers:${esc(e.id)}">${t('edit')}</button> <button class="btn danger sm" data-delemp="${esc(e.id)}">${t('del')}</button></td></tr>`;
   });
@@ -1497,7 +1646,7 @@ async function saveProgram(id, it) {
 async function saveEmployer(id, it) {
   if (!it.company && !it.name) throw { code: 'errEmpName' };
   const cur = id ? byId(P.employers, id) : {};
-  const pub = { company: it.company, name: it.name, uid: cur.uid || '', types: (it.types || []).filter(k => TYPES.includes(k)) };
+  const pub = { company: it.company, name: it.name, titleTr: (it.titleTr || '').slice(0, 100), titleEn: (it.titleEn || '').slice(0, 100), uid: cur.uid || '', types: (it.types || []).filter(k => TYPES.includes(k)) };
   let priv = id ? { ...(A.priv[id] || {}) } : {};
   if (!cur.uid) {
     const code = ((it.code || '').trim() || genCode()).toUpperCase();
@@ -1543,9 +1692,10 @@ function bindAdmin() {
   on('x-cancel', () => { editing = null; drawAdmin(); });
   const pr = document.getElementById('p-room');
   if (pr) pr.onchange = () => { document.getElementById('p-other-wrap').style.display = pr.value === OTHER ? '' : 'none'; if (pr.value === OTHER) document.getElementById('p-other').focus(); };
+  on('p-signs', () => printSigns(document.getElementById('p-signs').dataset.date));
   on('nr-save', () => act(() => addRoom(v('nr-name'), v('nr-note')), 'roomAdded'));
   on('p-save', () => act(() => saveProgram(edId('program'), { date: v('p-date'), roomId: v('p-room'), roomOther: v('p-other').trim(), employerId: v('p-emp'), start: v('p-start'), end: v('p-end'), cap: v('p-cap') }), 'savedProgram'));
-  on('m-save', () => act(() => saveEmployer(edId('employers'), { company: v('m-company').trim(), name: v('m-name').trim(), code: v('m-code'), types: [...$app.querySelectorAll('.m-type:checked')].map(x => x.value) }), 'savedEmp'));
+  on('m-save', () => act(() => saveEmployer(edId('employers'), { company: v('m-company').trim(), name: v('m-name').trim(), titleTr: v('m-ttr').trim(), titleEn: v('m-ten').trim(), code: v('m-code'), types: [...$app.querySelectorAll('.m-type:checked')].map(x => x.value) }), 'savedEmp'));
   on('m-newcode', async () => {
     const id = edId('employers');
     if (!await confirmBox(t('newCode'), esc(t('newCodeQ')), t('newCode'))) return;
@@ -1601,6 +1751,48 @@ function exportCsv() {
   const lines = [t('csvHead').map(q).join(';')].concat(filteredBookingRows().map(({ b, p, e, r }) => [p.date, (p.start || '') + '-' + (p.end || ''), r.name, e.company, e.name, rk[b.id] || '', b.name, b.dept, b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : '', when(b)].map(q).join(';')));
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'randevular.csv'; a.click();
+}
+
+/* ================= KAPI İSİMLİKLERİ (yalnızca tarayıcıda; veri okuması yapmaz) ================= */
+function signPerson(e) {
+  if (e.titleTr || e.titleEn) return { name: e.name || '', tr: e.titleTr || '', en: e.titleEn || '' };
+  const m = String(e.name || '').match(/^(.*?)\s+[\/–-]\s+(.+)$/);   /* eski kayıtlar: "Ad Soyad / Unvan" */
+  return m ? { name: m[1], tr: m[2], en: '' } : { name: e.name || '', tr: '', en: '' };
+}
+async function printSigns(date) {
+  const w = window.open('', '_blank');   /* tıklama anında açılmalı, yoksa tarayıcı engeller */
+  if (!w) return toast(t('popupBlocked'), true);
+  w.document.write('<p style="font-family:sans-serif;padding:40px">…</p>');
+  /* logo, pencere içinde ayrıca yüklenmesin diye veri olarak gömülür */
+  let logo = '';
+  try { const bl = await (await fetch(new URL(PAGE === 'admin' ? '../logo.png' : 'logo.png', location.href).href)).blob(); logo = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(''); fr.readAsDataURL(bl); }); } catch (e) {}
+  const waves = '<svg class="waves" viewBox="0 0 400 200" fill="none" stroke="#fff" stroke-width="2"><path d="M0 60 C80 20 160 100 240 60 S400 40 400 40"/><path d="M0 90 C80 50 160 130 240 90 S400 70 400 70"/><path d="M0 120 C80 80 160 160 240 120 S400 100 400 100"/></svg>';
+  const items = P.program.filter(p => p.date === date && !isClosed(p)).map(p => ({ p, e: byId(P.employers, p.employerId) || {} }))
+    .sort((a, b) => cmp(roomOf(a.p).name, roomOf(b.p).name) || cmp(empLabel(a.e), empLabel(b.e)));
+  const pages = items.map(({ p, e }) => { const s = signPerson(e);
+    return `<div class="page"><div class="top">${waves}${logo ? `<img src="${esc(logo)}" alt="">` : ''}<div class="sep"></div><div class="ev"><b>${esc(P.title || 'Staj, Gölge Yönetici ve Mezun İş Görüşmeleri Haftası')}</b></div><div class="room">${esc(roomOf(p).name)}</div></div>
+    <div class="mid"><div class="co">${esc(e.company || '')}</div><div class="nm">${esc(s.name)}</div>${s.tr ? `<div class="ttr">${esc(s.tr)}</div>` : ''}${s.en ? `<div class="ten">${esc(s.en)}</div>` : ''}<div class="bar"></div>
+    <div class="lg"><span>Türkçe</span><span>English</span><span>Russian</span><span>German</span></div></div>
+    <div class="bot"><div><b>Antalya Bilim Üniversitesi</b> · Turizm Fakültesi · TURAM</div><div>${esc(fmtDate(date))}</div></div></div>`; }).join('');
+  const css = `@page{size:A4 landscape;margin:0}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Carlito,Calibri,'Open Sans',sans-serif;color:#0d2040;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:297mm;height:210mm;display:flex;flex-direction:column;page-break-after:always;overflow:hidden}
+.top{background:linear-gradient(90deg,#011224 0%,#011224 45%,#0a1f3e 100%);color:#fff;height:38mm;padding:0 14mm;display:flex;align-items:center;gap:8mm;position:relative;overflow:hidden}
+.top img{width:70mm;flex:0 0 auto}.sep{width:1pt;align-self:stretch;margin:8mm 0;background:rgba(255,255,255,.7)}
+.ev{font-size:15pt;line-height:1.25;flex:1}.waves{position:absolute;right:-10mm;top:-4mm;width:110mm;opacity:.12}
+.room{margin-left:auto;white-space:nowrap;flex:0 0 auto;font-size:48pt;font-weight:700;border:2pt solid rgba(255,255,255,.8);padding:1mm 7mm;border-radius:2mm;position:relative}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 16mm}
+.co{font-size:20pt;font-weight:700;letter-spacing:2pt;color:#fff;background:#0d2040;padding:1.5mm 8mm;border-radius:1.5mm;white-space:nowrap}
+.nm{font-size:58pt;font-weight:700;line-height:1.05;margin-top:7mm;white-space:nowrap}
+.ttr{font-size:26pt;margin-top:3mm;white-space:nowrap}.ten{font-size:22pt;color:#4a5a78;font-style:italic;margin-top:1mm;white-space:nowrap}
+.bar{width:50mm;height:2mm;background:#0d2040;margin:8mm 0 0}
+.lg{display:flex;gap:12mm;margin-top:8mm;font-size:17pt}.lg span:before{content:"";display:inline-block;width:5mm;height:5mm;border:1.2pt solid #0d2040;margin-right:2.5mm;vertical-align:-0.5mm}
+.bot{background:#0a1f3e;color:#fff;height:16mm;padding:0 14mm;font-size:13pt;display:flex;align-items:center;justify-content:space-between}
+@media screen{body{background:#888}.page{background:#fff;margin:10mm auto;box-shadow:0 2px 12px rgba(0,0,0,.3)}}`;
+  const fit = `<scr` + `ipt>function fit(){document.querySelectorAll('.nm,.ttr,.ten,.co').forEach(function(x){var s=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>x.parentElement.clientWidth-8&&s>10){s-=1;x.style.fontSize=s+'px'}})}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){var im=document.images,n=im.length,go=function(){fit();if(!window.__NOPRINT)setTimeout(function(){window.print()},300)};if(!n)return go();var k=0;for(var i=0;i<n;i++){if(im[i].complete){if(++k===n)go()}else{im[i].onload=im[i].onerror=function(){if(++k===n)go()}}}});</scr` + `ipt>`;
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>${esc(t('doorSigns'))} – ${esc(fmtDate(date))}</title><link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet"><style>${css}</style></head><body>${pages || `<p style="padding:20mm">${esc(t('noSigns'))}</p>`}${fit}</body></html>`);
+  w.document.close();
 }
 
 /* ================= RAPOR (Excel) ================= */

@@ -1,0 +1,21 @@
+rules_version = '2';
+// İşveren Görüşme Günleri — Storage (CV) güvenlik kuralları
+// Firebase konsolu → Storage → Rules sekmesine bu dosyanın tamamını yapıştırıp Publish'e basın.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email in ['eevlamutlu@gmail.com', 'yonetici@interviews.local'];
+    }
+    // Her öğrencinin tek bir CV dosyası: cvs/<öğrenci>/cv.pdf
+    match /cvs/{uid}/cv.pdf {
+      // Öğrencinin kendisi, yönetici ve öğrencinin sıra aldığı işverenler görür
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin()
+        || firestore.exists(/databases/(default)/documents/cvGrants/$(request.auth.uid + '_' + uid)));
+      // Yalnızca öğrencinin kendisi yükler: PDF, en fazla 2 MB
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+      allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+  }
+}

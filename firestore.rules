@@ -67,7 +67,17 @@ service cloud.firestore {
       allow create: if isAdmin();
       // Sıra alınmış bir görüşme silinemez (oda/saat Düzenle ile değiştirilir)
       allow delete: if isAdmin() && resource.data.nextNo - resource.data.cancelled == 0;
-      allow update: if isAdmin() || joinQueue(pid) || leaveQueue(pid);
+      allow update: if isAdmin() || joinQueue(pid) || leaveQueue(pid) || markHandled();
+    }
+
+    // İşveren görüşmeyi işaretlerken: yalnızca görüşülen sıra numaraları listesi (doneQ) değişir
+    function markHandled() {
+      let o = resource.data;
+      let n = request.resource.data;
+      return request.auth != null
+        && catalog().employers[o.employerId].get('uid', '') == request.auth.uid
+        && n.diff(o).affectedKeys().hasOnly(['doneQ'])
+        && n.doneQ is list && n.doneQ.size() <= o.nextNo;
     }
 
     // Öğrenci sıra alırken: sayaç tam 1 artar, aynı işlemde kayıt oluşturulur
@@ -97,6 +107,17 @@ service cloud.firestore {
         && exists(bookingPath(bid))
         && get(bookingPath(bid)).data.pid == pid
         && !existsAfter(bookingPath(bid));
+    }
+
+    // CV izinleri: öğrenci, sıra aldığı işverene CV'sini görme izni verir (Storage kuralları buna bakar)
+    match /cvGrants/{gid} {
+      allow read: if isAdmin();
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['b'])
+        && request.resource.data.b is string
+        && get(bookingPath(request.resource.data.b)).data.uid == request.auth.uid
+        && gid == get(bookingPath(request.resource.data.b)).data.employerUid + '_' + request.auth.uid;
+      allow delete: if isAdmin() || (request.auth != null && gid.matches('.+_' + request.auth.uid));
     }
 
     match /bookings/{bid} {
