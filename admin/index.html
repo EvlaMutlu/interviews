@@ -1451,7 +1451,7 @@ function admBookings() {
   const emps = P.employers.filter(e => A.bookings.some(b => b.employerId === e.id)).sort((a, b) => cmp(empLabel(a), empLabel(b)));
   const active = BF.date || BF.emp || BF.q;
   let h = `<div class="card"><div class="row"><h2 style="margin:0">${t('allBookings', { n: rows.length })}${active ? ` <span class="muted small">/ ${all.length}</span>` : ''}</h2>
-    <div class="right row noprint"><button class="btn ghost sm" id="b-csv">${t('csv')}</button><button class="btn ghost sm" onclick="window.print()">${t('print')}</button></div></div>
+    <div class="right row noprint"><button class="btn ghost sm" id="b-csv">${t('csv')}</button><button class="btn ghost sm" id="b-report">Rapor (Excel)</button><button class="btn ghost sm" onclick="window.print()">${t('print')}</button></div></div>
     <div class="grid mt noprint" style="grid-template-columns:minmax(0,420px)">
       <div><label>${t('employer')}</label><select id="b-emp"><option value="">${t('allEmployers')}</option>${emps.map(e => `<option value="${esc(e.id)}" ${BF.emp === e.id ? 'selected' : ''}>${esc(empLabel(e))}</option>`).join('')}</select></div>
     </div>
@@ -1563,6 +1563,7 @@ function bindAdmin() {
   });
   on('st-save', () => act(() => setDoc(catRef(), { title: v('st-title').trim() }, { merge: true }), 'savedSettings'));
   on('b-csv', exportCsv);
+  on('b-report', () => { busy(1); exportReport().catch(e => toast(errText(e), true)).finally(() => busy(0)); });
   const bset = (k, v) => { BF[k] = v; drawAdmin(); };
   const be = document.getElementById('b-emp'); if (be) be.onchange = () => bset('emp', be.value);
 
@@ -1600,6 +1601,80 @@ function exportCsv() {
   const lines = [t('csvHead').map(q).join(';')].concat(filteredBookingRows().map(({ b, p, e, r }) => [p.date, (p.start || '') + '-' + (p.end || ''), r.name, e.company, e.name, rk[b.id] || '', b.name, b.dept, b.status === 'done' ? t('stDone') : b.status === 'noshow' ? t('stNoshow') : '', when(b)].map(q).join(';')));
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'randevular.csv'; a.click();
+}
+
+/* ================= RAPOR (Excel) ================= */
+/* Yalnızca düğmeye basıldığında çalışır: öğrenci listesini bir kez okur (yaklaşık öğrenci sayısı kadar okuma) */
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = window.__XLSX_URL || 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = () => res(window.XLSX); sc.onerror = () => rej({ code: 'errGeneric' }); document.head.appendChild(sc); });
+}
+const foldName = s => String(s || '').toLocaleLowerCase('tr').replace(/[çğıiöşüâîû]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', i: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' })[c]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[b.length];
+}
+async function exportReport() {
+  const XLSX = await loadXlsx();
+  const studs = (await getDocs(collection(db, 'students'))).docs.map(d => ({ uid: d.id, ...d.data() }));
+  const B = A.bookings, rk = rankMap(B);
+  const stOf = b => b.status === 'done' ? 'Görüşüldü' : b.status === 'noshow' ? 'Gelmedi' : '';
+  const when = b => { try { return b.createdAt && b.createdAt.toDate ? b.createdAt.toDate() : ''; } catch (e) { return ''; } };
+  const progById = Object.fromEntries(P.program.map(p => [p.id, p]));
+  /* --- Olası mükerrer öğrenci kayıtları --- */
+  const par = studs.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]));
+  const why = {};
+  const join = (i, j, r) => { const a = find(i), c = find(j); if (a !== c) par[a] = c; why[i] = why[i] || r; why[j] = why[j] || r; };
+  const keys = studs.map(x => foldName(x.name)), flat = keys.map(k => k.replace(/ /g, '')), sorted = keys.map(k => k.split(' ').sort().join(''));
+  for (let i = 0; i < studs.length; i++) for (let j = i + 1; j < studs.length; j++) {
+    if (flat[i] && flat[i] === flat[j]) join(i, j, 'Aynı isim, farklı yazım (harf/boşluk)');
+    else if (sorted[i] && sorted[i] === sorted[j]) join(i, j, 'Aynı isim, farklı sıra');
+    else if (flat[i].length >= 8 && lev(flat[i], flat[j]) <= 1) join(i, j, 'Çok benzer isim (1 harf fark)');
+    else if (flat[i].length >= 12 && lev(flat[i], flat[j]) <= 2) join(i, j, 'Benzer isim (2 harf fark)');
+  }
+  const groups = {}; studs.forEach((x, i) => (groups[find(i)] = groups[find(i)] || []).push(i));
+  const dupGroups = Object.values(groups).filter(g => g.length > 1);
+  const grpNo = {}; dupGroups.forEach((g, n) => g.forEach(i => grpNo[i] = n + 1));
+  const byStu = {}; B.forEach(b => (byStu[b.uid] = byStu[b.uid] || []).push(b));
+  const cnt = (arr, st) => (arr || []).filter(b => (st ? b.status === st : true)).length;
+  /* --- İşverenler --- */
+  const byEmp = {}; B.forEach(b => (byEmp[b.employerId] = byEmp[b.employerId] || []).push(b));
+  const empRows = P.employers.slice().sort((a, b) => cmp(empLabel(a), empLabel(b))).map(e => {
+    const bs = byEmp[e.id] || [], code = (A.priv[e.id] || {}).code || '';
+    const days = [...new Set(P.program.filter(p => p.employerId === e.id).map(p => p.date))].sort().map(fmtDate).join(', ');
+    const d = cnt(bs, 'done'), n = cnt(bs, 'noshow');
+    return { 'Firma': e.company, 'Yetkili': e.name, 'Türler': (e.types || []).map(k => t('type_' + k)).join(', '), 'Program günleri': days, 'Giriş kodu': code,
+      'Giriş hesabı (Firebase Authentication)': code ? empEmail(code) : '', 'Toplam sıra': bs.length, 'Görüşüldü': d, 'Gelmedi': n, 'İşaretlenmemiş': bs.length - d - n,
+      'İşaretleme yaptı mı': d + n > 0 ? 'Evet' : 'Hayır', 'Sisteme girdiği kesin mi': d + n > 0 ? 'Evet (işaretleme yaptı)' : 'Bilinmiyor – Firebase Authentication > Users listesinde "Signed In" sütununa bakın' };
+  });
+  /* --- Öğrenciler --- */
+  const stuRows = studs.map((x, i) => ({ 'Ad Soyad': x.name, 'Bölüm': x.dept || '', 'Sıra sayısı': cnt(byStu[x.uid]), 'Görüşüldü': cnt(byStu[x.uid], 'done'), 'Gelmedi': cnt(byStu[x.uid], 'noshow'), 'Olası mükerrer grup no': grpNo[i] || '' }))
+    .sort((a, b) => cmp(a['Ad Soyad'], b['Ad Soyad']));
+  const dupRows = []; dupGroups.forEach((g, n) => g.forEach(i => { const x = studs[i]; dupRows.push({ 'Grup no': n + 1, 'Ad Soyad': x.name, 'Bölüm': x.dept || '', 'Sıra sayısı': cnt(byStu[x.uid]), 'Görüşüldü': cnt(byStu[x.uid], 'done'), 'Neden': why[i] || '' }); }));
+  /* --- Randevular --- */
+  const bRows = B.map(b => { const p = progById[b.pid] || {}, e = byId(P.employers, b.employerId) || {}; return { 'Tarih': p.date ? fmtDate(p.date) : '', '_d': p.date || '', 'Oda': p.date ? roomOf(p).name : '', 'Firma': e.company || '', 'Yetkili': e.name || '', 'Sıra': rk[b.id] || '', 'Öğrenci': b.name, 'Bölüm': b.dept || '', 'Durum': stOf(b), 'Kayıt zamanı': when(b) }; })
+    .sort((a, b) => cmp(a._d + a.Firma + a.Yetkili, b._d + b.Firma + b.Yetkili) || (a['Sıra'] - b['Sıra'])).map(r => { delete r._d; return r; });
+  /* --- Özet --- */
+  const done = cnt(B, 'done'), nos = cnt(B, 'noshow');
+  const withB = studs.filter(x => (byStu[x.uid] || []).length).length;
+  const summary = [
+    ['8. Kampüste Staj, Gölge Yönetici ve Mezun İş Görüşmeleri Haftası – Rapor'], ['Rapor tarihi', new Date().toLocaleString('tr-TR')], [],
+    ['Kayıtlı öğrenci hesabı', studs.length], ['En az bir sıra alan öğrenci', withB], ['Olası mükerrer öğrenci grubu', dupGroups.length], ['Olası mükerrer gruplardaki hesap', dupRows.length],
+    ['Etkin sıra (iptaller hariç)', B.length], ['İptal edilen sıra', P.program.reduce((s, p) => s + (+p.cancelled || 0), 0)],
+    ['Görüşüldü işaretlenen', done], ['Gelmedi işaretlenen', nos], ['İşaretlenmemiş', B.length - done - nos], [],
+    ['İşveren (kayıtlı)', P.employers.length], ['İşaretleme yapan işveren', empRows.filter(r => r['İşaretleme yaptı mı'] === 'Evet').length], [],
+    ['Not: Olası mükerrer kayıtlar isim benzerliğiyle bulunur; aynı adı taşıyan farklı kişiler de listede çıkabilir.'],
+    ['Not: Sistem işveren girişlerini ayrıca kaydetmez. İşaretleme yapan işverenin giriş yaptığı kesindir; diğerleri için Firebase Authentication > Users listesindeki "Signed In" tarihine bakılabilir.']];
+  const wb = XLSX.utils.book_new();
+  const add = (rows, name, w) => { const ws = Array.isArray(rows[0]) ? XLSX.utils.aoa_to_sheet(rows) : XLSX.utils.json_to_sheet(rows); ws['!cols'] = w.map(x => ({ wch: x })); if (!Array.isArray(rows[0]) && rows.length) ws['!autofilter'] = { ref: ws['!ref'] }; XLSX.utils.book_append_sheet(wb, ws, name); };
+  add(summary, 'Özet', [44, 22]);
+  add(empRows.length ? empRows : [{ 'Firma': '' }], 'İşverenler', [28, 26, 30, 30, 10, 34, 10, 10, 9, 13, 16, 60]);
+  add(stuRows.length ? stuRows : [{ 'Ad Soyad': '' }], 'Öğrenciler', [30, 30, 10, 10, 9, 18]);
+  add(dupRows.length ? dupRows : [{ 'Grup no': '', 'Ad Soyad': 'Olası mükerrer kayıt bulunamadı' }], 'Olası Mükerrer', [8, 30, 30, 10, 10, 34]);
+  add(bRows.length ? bRows : [{ 'Tarih': '' }], 'Randevular', [24, 10, 28, 26, 6, 28, 28, 11, 20]);
+  XLSX.writeFile(wb, 'gorusme-haftasi-raporu.xlsx', { cellDates: true });
 }
 
 /* ================= BAŞLAT ================= */
